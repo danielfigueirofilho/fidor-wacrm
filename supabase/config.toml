@@ -13,9 +13,23 @@
 # reference version of this file.
 project_id = "wacrm"
 
+# Local ports in the 553xx range so this stack can run next to other
+# Supabase projects on the same machine, which use the CLI defaults (543xx).
+[api]
+port = 55321
+
+[studio]
+port = 55323
+
+[inbucket]
+port = 55324
+
+[analytics]
+port = 55327
+
 [db]
-port = 54322
-shadow_port = 54320
+port = 55322
+shadow_port = 55320
 # Keep this aligned with the hosted project's Postgres version
 # (Dashboard → Settings → Infrastructure). A mismatch means CI can
 # green-light SQL the production database would reject, which is the
