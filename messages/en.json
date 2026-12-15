@@ -3037,5 +3037,28 @@
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
     }
+  },
+  "LeadSimulations": {
+    "title": "Simulations",
+    "category": "Type",
+    "supplier": "Supplier",
+    "value": "Amount",
+    "periodicity": "Periodicity",
+    "installments": "Installments",
+    "renewal": "Renewal",
+    "typedContact": "As the lead typed it",
+    "name": "Name",
+    "company": "Company",
+    "email": "Email",
+    "phone": "Phone",
+    "origin": "Origin",
+    "source": "Source",
+    "medium": "Medium",
+    "campaign": "Campaign",
+    "term": "Term",
+    "content": "Content",
+    "referrer": "Referrer",
+    "page": "Page",
+    "originMissing": "Not provided"
   }
 }

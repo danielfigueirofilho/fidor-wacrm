@@ -1,0 +1,228 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
+
+import { loadContactSimulations } from './contact-simulations';
+
+type Row = Record<string, unknown>;
+
+function fakeDb(
+  tables: Record<string, Row[]>,
+  failingTable?: string
+): SupabaseClient {
+  return {
+    from(table: string) {
+      const filters: { kind: 'eq' | 'in'; col: string; value: unknown }[] = [];
+      const builder = {
+        select() {
+          return builder;
+        },
+        eq(col: string, value: unknown) {
+          filters.push({ kind: 'eq', col, value });
+          return builder;
+        },
+        in(col: string, value: unknown) {
+          filters.push({ kind: 'in', col, value });
+          return builder;
+        },
+        order() {
+          return builder;
+        },
+        then(
+          resolve: (value: {
+            data: Row[] | null;
+            error: { message: string } | null;
+          }) => unknown
+        ) {
+          if (table === failingTable) {
+            return Promise.resolve({
+              data: null,
+              error: { message: 'read failed' },
+            }).then(resolve);
+          }
+          const data = (tables[table] ?? []).filter((row) =>
+            filters.every((filter) =>
+              filter.kind === 'eq'
+                ? row[filter.col] === filter.value
+                : Array.isArray(filter.value) &&
+                  filter.value.includes(row[filter.col])
+            )
+          );
+          return Promise.resolve({ data, error: null }).then(resolve);
+        },
+      };
+      return builder;
+    },
+  } as unknown as SupabaseClient;
+}
+
+describe('loadContactSimulations', () => {
+  it('returns that contact’s simulations, newest first, with expenses in position order', async () => {
+    const db = fakeDb({
+      lead_simulations: [
+        {
+          id: 'old',
+          contact_id: 'contact-1',
+          code: 'FD-OLD1',
+          submitted_at: '2026-01-02T12:00:00.000Z',
+          contact_name: 'Ana Lima',
+          company: 'Lima Ltda',
+          email: 'ana@lima.test',
+          phone: '11987654321',
+          utm_source: null,
+          utm_medium: null,
+          utm_campaign: null,
+          utm_term: null,
+          utm_content: null,
+          referrer: null,
+          landing_path: null,
+        },
+        {
+          id: 'new',
+          contact_id: 'contact-1',
+          code: 'FD-NEW2',
+          submitted_at: '2026-06-15T12:00:00.000Z',
+          contact_name: 'Ana Lima',
+          company: 'Lima Ltda',
+          email: 'ana@lima.test',
+          phone: '11999998888',
+          utm_source: 'google',
+          utm_medium: 'cpc',
+          utm_campaign: 'verao',
+          utm_term: 'seguro',
+          utm_content: 'banner',
+          referrer: 'https://blog.example/post',
+          landing_path: '/simulacao',
+        },
+        {
+          id: 'other',
+          contact_id: 'contact-2',
+          code: 'FD-OTHR',
+          submitted_at: '2026-07-01T12:00:00.000Z',
+          contact_name: 'Outra',
+          company: 'Outra Ltda',
+          email: 'outra@test',
+          phone: '11888887777',
+          utm_source: null,
+          utm_medium: null,
+          utm_campaign: null,
+          utm_term: null,
+          utm_content: null,
+          referrer: null,
+          landing_path: null,
+        },
+      ],
+      lead_simulation_expenses: [
+        {
+          simulation_id: 'new',
+          position: 1,
+          category: 'Frota',
+          supplier: 'Porto',
+          renewal: 'Não sei',
+          periodicity: 'Mensal',
+          value_cents: 80000,
+          installments: null,
+        },
+        {
+          simulation_id: 'new',
+          position: 0,
+          category: 'Plano de saúde',
+          supplier: 'Unimed',
+          renewal: 'Em até 1 mês',
+          periodicity: 'Parcelado',
+          value_cents: 150050,
+          installments: 6,
+        },
+        {
+          simulation_id: 'other',
+          position: 0,
+          category: 'Cyber',
+          supplier: 'Alheio',
+          renewal: 'Não sei',
+          periodicity: 'Anual',
+          value_cents: 100,
+          installments: null,
+        },
+      ],
+    });
+
+    const simulations = await loadContactSimulations(db, 'contact-1');
+
+    expect(simulations.map((simulation) => simulation.code)).toEqual([
+      'FD-NEW2',
+      'FD-OLD1',
+    ]);
+    expect(simulations[0]).toMatchObject({
+      id: 'new',
+      submittedAt: '2026-06-15T12:00:00.000Z',
+      contactName: 'Ana Lima',
+      company: 'Lima Ltda',
+      email: 'ana@lima.test',
+      phone: '11999998888',
+      origin: {
+        utmSource: 'google',
+        utmMedium: 'cpc',
+        utmCampaign: 'verao',
+        utmTerm: 'seguro',
+        utmContent: 'banner',
+        referrer: 'https://blog.example/post',
+        landingPath: '/simulacao',
+      },
+    });
+    expect(simulations[0].expenses).toEqual([
+      {
+        position: 0,
+        category: 'Plano de saúde',
+        supplier: 'Unimed',
+        renewal: 'Em até 1 mês',
+        periodicity: 'Parcelado',
+        valueCents: 150050,
+        installments: 6,
+      },
+      {
+        position: 1,
+        category: 'Frota',
+        supplier: 'Porto',
+        renewal: 'Não sei',
+        periodicity: 'Mensal',
+        valueCents: 80000,
+        installments: null,
+      },
+    ]);
+    expect(simulations[1].expenses).toEqual([]);
+    expect(JSON.stringify(simulations)).not.toContain('FD-OTHR');
+    expect(JSON.stringify(simulations)).not.toContain('Alheio');
+  });
+
+  it('returns nothing when the contact has no simulations', async () => {
+    const db = fakeDb({ lead_simulations: [], lead_simulation_expenses: [] });
+    expect(await loadContactSimulations(db, 'contact-1')).toEqual([]);
+  });
+
+  it('returns nothing when the read fails, so the panel stays hidden', async () => {
+    const db = fakeDb(
+      {
+        lead_simulations: [
+          {
+            id: 'new',
+            contact_id: 'contact-1',
+            code: 'FD-NEW2',
+            submitted_at: '2026-06-15T12:00:00.000Z',
+            contact_name: 'Ana Lima',
+            company: 'Lima Ltda',
+            email: 'ana@lima.test',
+            phone: '11999998888',
+            utm_source: null,
+            utm_medium: null,
+            utm_campaign: null,
+            utm_term: null,
+            utm_content: null,
+            referrer: null,
+            landing_path: null,
+          },
+        ],
+      },
+      'lead_simulations'
+    );
+    expect(await loadContactSimulations(db, 'contact-1')).toEqual([]);
+  });
+});

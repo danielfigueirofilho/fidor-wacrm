@@ -3037,5 +3037,28 @@
       "metaApiStatus": "Error de la API de Meta: {status}",
       "syncFailed": "Error al sincronizar las plantillas"
     }
+  },
+  "LeadSimulations": {
+    "title": "Simulaciones",
+    "category": "Tipo",
+    "supplier": "Proveedor",
+    "value": "Valor",
+    "periodicity": "Periodicidad",
+    "installments": "Cuotas",
+    "renewal": "Renovación",
+    "typedContact": "Como lo escribió el lead",
+    "name": "Nombre",
+    "company": "Empresa",
+    "email": "Correo",
+    "phone": "Teléfono",
+    "origin": "Origen",
+    "source": "Fuente",
+    "medium": "Medio",
+    "campaign": "Campaña",
+    "term": "Término",
+    "content": "Contenido",
+    "referrer": "Referente",
+    "page": "Página",
+    "originMissing": "No informado"
   }
 }

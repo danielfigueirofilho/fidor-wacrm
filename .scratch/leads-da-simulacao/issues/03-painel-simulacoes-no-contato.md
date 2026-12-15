@@ -6,9 +6,13 @@ Spec: `../spec.md`
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Contato com simulações mostra o painel com todas elas. Contato sem simulação não mostra o painel.
-- [ ] Valores em reais, formatados. Periodicidade "Parcelado" mostra o número de parcelas.
-- [ ] Textos em pt e en nos arquivos de tradução.
-- [ ] Viewer vê, mas nada no painel é editável.
+- [x] Contato com simulações mostra o painel com todas elas. Contato sem simulação não mostra o painel.
+- [x] Valores em reais, formatados. Periodicidade "Parcelado" mostra o número de parcelas.
+- [x] Textos em pt e en nos arquivos de tradução.
+- [x] Viewer vê, mas nada no painel é editável.
+
+## Comments
+
+Os valores da landing estão em centavos de real (`SIMULATION_CURRENCY`). O painel formata sempre em BRL, mesmo numa conta em USD. A inbox continua no ticket 04: o componente presentacional é `ContactSimulationsPanel` e a leitura é `loadContactSimulations`.

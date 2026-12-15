@@ -3037,5 +3037,28 @@
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
     }
+  },
+  "LeadSimulations": {
+    "title": "시뮬레이션",
+    "category": "유형",
+    "supplier": "공급업체",
+    "value": "금액",
+    "periodicity": "주기",
+    "installments": "할부",
+    "renewal": "갱신",
+    "typedContact": "리드가 입력한 연락처",
+    "name": "이름",
+    "company": "회사",
+    "email": "이메일",
+    "phone": "전화",
+    "origin": "유입 경로",
+    "source": "소스",
+    "medium": "매체",
+    "campaign": "캠페인",
+    "term": "검색어",
+    "content": "콘텐츠",
+    "referrer": "리퍼러",
+    "page": "페이지",
+    "originMissing": "정보 없음"
   }
 }
