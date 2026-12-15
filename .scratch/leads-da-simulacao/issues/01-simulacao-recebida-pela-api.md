@@ -6,13 +6,13 @@ Spec: `../spec.md` · ADR-0001
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Nova migração cria as tabelas de simulação e de despesas, com RLS: membros da conta leem, só o service role escreve. Roda limpa em `supabase db reset --local`.
-- [ ] Novo escopo `leads:write` aparece na tela de chaves de API, com descrição em pt e en.
-- [ ] Chamada válida responde 201 com código, id da simulação, id e link do contato e `isNewContact`.
-- [ ] Telefone em dígitos nacionais com DDD vira E.164 (`+55…`). O mesmo telefone não duplica o contato.
-- [ ] Payload inválido responde 400 com os campos errados. Chave sem escopo responde 403.
-- [ ] Código único por conta. Em colisão, gera outro.
-- [ ] Testes (vitest) cobrem contato novo, contato existente, telefone inválido, chave sem escopo e colisão de código.
-- [ ] O formato do payload bate com o schema da simulação da landing.
+- [x] Nova migração cria as tabelas de simulação e de despesas, com RLS: membros da conta leem, só o service role escreve. Roda limpa em `supabase db reset --local`.
+- [x] Novo escopo `leads:write` aparece na tela de chaves de API, com descrição em pt e en.
+- [x] Chamada válida responde 201 com código, id da simulação, id e link do contato e `isNewContact`.
+- [x] Telefone em dígitos nacionais com DDD vira E.164 (`+55…`). O mesmo telefone não duplica o contato.
+- [x] Payload inválido responde 400 com os campos errados. Chave sem escopo responde 403.
+- [x] Código único por conta. Em colisão, gera outro.
+- [x] Testes (vitest) cobrem contato novo, contato existente, telefone inválido, chave sem escopo e colisão de código.
+- [x] O formato do payload bate com o schema da simulação da landing.

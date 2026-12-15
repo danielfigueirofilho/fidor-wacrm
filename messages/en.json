@@ -2168,6 +2168,7 @@
       "namePlaceholder": "e.g. Zapier automation",
       "scopesLabel": "Scopes",
       "scopesHint": "A key with no scopes can still call <code>GET /api/v1/me</code> to verify it works.",
+      "scopeLeadsWrite": "Receive landing-page simulations",
       "cancel": "Cancel",
       "creating": "Creating…",
       "createKey": "Create key",

@@ -41,15 +41,16 @@ key's next request. Revoked keys stay in the list as an audit trail.
 A key can do only what its scopes allow — independent of who created
 it. Grant the minimum.
 
-| Scope                | Allows                                   |
-| -------------------- | ---------------------------------------- |
-| `messages:send`      | Send WhatsApp messages                   |
-| `messages:read`      | Read messages and delivery status        |
-| `contacts:read`      | List and read contacts                   |
-| `contacts:write`     | Create and update contacts               |
-| `conversations:read` | List and read conversations              |
-| `broadcasts:send`    | Launch broadcast campaigns               |
-| `webhooks:manage`    | Register and manage outbound webhooks    |
+| Scope                | Allows                                |
+| -------------------- | ------------------------------------- |
+| `messages:send`      | Send WhatsApp messages                |
+| `messages:read`      | Read messages and delivery status     |
+| `contacts:read`      | List and read contacts                |
+| `contacts:write`     | Create and update contacts            |
+| `conversations:read` | List and read conversations           |
+| `broadcasts:send`    | Launch broadcast campaigns            |
+| `webhooks:manage`    | Register and manage outbound webhooks |
+| `leads:write`        | Receive landing-page simulations      |
 
 A key with **no scopes** still authenticates and can call
 `GET /api/v1/me` — useful for verifying a key works.
@@ -69,15 +70,15 @@ Every response uses one of two shapes:
 Branch on `error.code` (stable); `error.message` is for humans and
 may be reworded.
 
-| Status | `code`         | Meaning                                          |
-| ------ | -------------- | ------------------------------------------------ |
+| Status | `code`         | Meaning                                               |
+| ------ | -------------- | ----------------------------------------------------- |
 | 401    | `unauthorized` | Missing / malformed / unknown / revoked / expired key |
-| 403    | `forbidden`    | Valid key, but missing the required scope        |
-| 429    | `rate_limited` | Per-key rate limit exceeded                      |
-| 400    | `bad_request`  | Malformed input                                  |
-| 404    | `not_found`    | No such resource                                 |
-| 500    | `internal`     | Server error                                     |
-| 503    | `unavailable`  | The key could not be verified right now — retry  |
+| 403    | `forbidden`    | Valid key, but missing the required scope             |
+| 429    | `rate_limited` | Per-key rate limit exceeded                           |
+| 400    | `bad_request`  | Malformed input                                       |
+| 404    | `not_found`    | No such resource                                      |
+| 500    | `internal`     | Server error                                          |
+| 503    | `unavailable`  | The key could not be verified right now — retry       |
 
 ## Rate limits
 
@@ -153,9 +154,9 @@ hours. `template` needs a
   "template": {
     "name": "order_update",
     "language": "en_US",
-    "params": ["A123"]        // positional body vars, or a structured object
+    "params": ["A123"], // positional body vars, or a structured object
   },
-  "reply_to_message_id": "<uuid>"   // optional; must be in the same conversation
+  "reply_to_message_id": "<uuid>", // optional; must be in the same conversation
 }
 ```
 
@@ -187,16 +188,23 @@ or phone) and `?tag=<tagId>`.
 {
   "data": [
     {
-      "id": "…", "phone": "+14155550123", "name": "Jane Doe",
-      "email": null, "company": "Acme", "avatar_url": null,
+      "id": "…",
+      "phone": "+14155550123",
+      "name": "Jane Doe",
+      "email": null,
+      "company": "Acme",
+      "avatar_url": null,
       "tags": [{ "id": "…", "name": "vip", "color": "#3b82f6" }],
       "referral_source": {
-        "source_type": "ad", "source_id": "…",
-        "source_url": "https://fb.me/…", "headline": "Spring sale",
+        "source_type": "ad",
+        "source_id": "…",
+        "source_url": "https://fb.me/…",
+        "headline": "Spring sale",
         "ctwa_clid": "…"
       },
       "referral_received_at": "…",
-      "created_at": "…", "updated_at": "…"
+      "created_at": "…",
+      "updated_at": "…"
     }
   ],
   "meta": { "next_cursor": "…" }
@@ -231,6 +239,40 @@ Read or update one contact. Scopes: `contacts:read` / `contacts:write`.
 `PATCH` updates only the fields you send (`name`, `email`, `company`);
 pass `tags` (an array of tag names) to replace the contact's tags. A
 contact in another account returns `404`.
+
+### `POST /api/v1/leads/simulations`
+
+Store one landing-page simulation. Scope: `leads:write`. The body matches
+the landing form: `expenses` (at least one), `name`, `company`, `email`
+and `phone`. `phone` is national digits with area code (10 or 11 digits);
+the CRM stores the contact as E.164 `+55…`. Optional origin: `utm`
+(`source`, `medium`, `campaign`, `term`, `content`), `referrer` and
+`landingPath`.
+
+An invalid body returns `400` with `error.fields` listing the bad paths
+(for example `phone`, `expenses.0.valueCents`). A key without
+`leads:write` returns `403`.
+
+Success is `201`:
+
+```json
+{
+  "data": {
+    "code": "FD-7K2Q",
+    "simulationId": "…",
+    "contactId": "…",
+    "contactUrl": "https://crm.example.com/contacts?contact=…",
+    "isNewContact": true,
+    "dealId": "…"
+  }
+}
+```
+
+The same phone does not create a second contact. The contact is tagged
+`lead-site`. If the account has no "Leads do site" funnel yet, the route
+creates it. An open deal in that funnel is reused; otherwise a new open
+deal is created on the first stage. The simulation code is `FD-` plus 4
+characters, unique per account.
 
 ### `GET /api/v1/conversations`
 
@@ -333,10 +375,10 @@ things happen in your account. **Migration required:** apply
 
 ### Events
 
-| Event                    | Fires when                                        |
-| ------------------------ | ------------------------------------------------- |
-| `message.received`       | An inbound message arrives from a contact         |
-| `message.status_updated` | A message you sent changed delivery status        |
+| Event                    | Fires when                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `message.received`       | An inbound message arrives from a contact                                                     |
+| `message.status_updated` | A message you sent changed delivery status                                                    |
 | `conversation.created`   | A new conversation is opened for a contact (by an inbound message or `POST /api/v1/messages`) |
 
 ### Managing endpoints
@@ -368,7 +410,7 @@ delivery uuid you can dedupe on, and `data` varies by `event`:
   "event": "message.received",
   "occurred_at": "2026-07-01T12:00:00.000Z",
   "account_id": "…",
-  "data": { /* per-event, see below */ }
+  "data": {/* per-event, see below */}
 }
 ```
 
@@ -394,8 +436,10 @@ a few minutes old (replay protection).
 
 ```js
 const [, t, v1] = header.match(/t=(\d+),v1=([0-9a-f]+)/);
-const expected = crypto.createHmac('sha256', secret)
-  .update(`${t}.${rawBody}`).digest('hex');
+const expected = crypto
+  .createHmac('sha256', secret)
+  .update(`${t}.${rawBody}`)
+  .digest('hex');
 const ok = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
 ```
 
