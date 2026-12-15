@@ -14,3 +14,31 @@ Spec: `../spec.md`
 - [ ] Chave de API com escopo `leads:write` criada na conta da Fidor e guardada para a variável de ambiente da landing (depende do ticket 01 estar no ar).
 
 ## Comments
+
+Rascunho para o Daniel. Não ativar antes da aprovação. Sem valores, sem prazo de 48h e sem tratar o Fôlego como direito de quem enviou o pedido.
+
+Texto da mensagem (etapa Enviar mensagem):
+
+Olá. Recebemos sua mensagem sobre a simulação.
+
+A equipe da Fidor calcula à mão e responde neste WhatsApp. Nada é aprovado automaticamente. O Fôlego não é concedido junto com o pedido: ele depende de análise e de aprovação.
+
+Pode responder aqui se quiser completar alguma informação. O código que você enviou ajuda a achar o pedido.
+
+Como configurar, na conta da Fidor, depois de aprovar o texto. A tela está em Automações (`/automations`). Não use um modelo pronto: o botão é "Criar automação".
+
+1. Crie a etiqueta antes. Configurações → Campos e tags → Tags. Nome exatamente `boas-vindas-simulacao`. Não reutilize `lead-site`: essa outra etiqueta marca a origem do lead, não a resposta automática.
+2. Abra a automação nova. No título, "Boas-vindas da simulação". Deixe o interruptor Ativa desligado até o fim.
+3. No cartão Gatilho, Tipo de gatilho: "Palavra-chave". Em Palavras-chave, escreva só `simula` e saia do campo (ou Enter): a lista só grava ao sair. Tipo de correspondência: "Contém". Não use "Palavra inteira" nem "Exata": "simulação" e "simulacao" contêm `simula`, mas não são a palavra isolada nem a mensagem inteira. A tela não tem opção de maiúsculas; o motor ignora maiúsculas quando essa opção não está gravada.
+4. No mais (+) do fluxo, "Adicionar etapa" → "Condição (Se/Senão)". Critério: "Presença de tag". Operando: o id (UUID) da etiqueta, não o nome. A tela de tags não mostra esse id. No CRM local ele está na tabela `tags`, coluna `id`, na linha `boas-vindas-simulacao` (Studio na porta 55323). Se o Operando ficar vazio ou errado, a condição dá falso e a mensagem sai toda vez.
+5. Coluna Sim (a etiqueta já está no contato): não coloque etapa nenhuma. A segunda mensagem com "simula" para aqui.
+6. Coluna Não, nesta ordem: "Enviar mensagem" com o texto acima, depois "Adicionar tag" e escolha `boas-vindas-simulacao` no menu (aqui o menu é pelo nome). Não ponha essas etapas depois da condição, no fluxo de cima: elas rodariam também para quem já tem a etiqueta. Use "Enviar mensagem", não "Enviar modelo": o lead acabou de escrever, então a conversa está na janela de 24h.
+7. Ligue Ativa e clique em "Salvar rascunho". Na edição seguinte o botão passa a se chamar "Salvar".
+
+Teste manual, com a automação ativa, de um WhatsApp de verdade:
+
+- Mensagem com "simulação" ou "simulacao" recebe o texto uma vez, e o contato ganha a etiqueta.
+- Uma segunda mensagem com "simula" não recebe de novo.
+- Uma mensagem sem "simula" não recebe.
+
+A chave de API `leads:write` continua no critério do ticket e não faz parte deste rascunho.
