@@ -3059,6 +3059,8 @@
     "content": "Content",
     "referrer": "Referrer",
     "page": "Page",
-    "originMissing": "Not provided"
+    "originMissing": "Not provided",
+    "anotherContact": "Belongs to another contact",
+    "codeNotFound": "No simulation found for {code}."
   }
 }

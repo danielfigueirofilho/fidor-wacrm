@@ -3059,6 +3059,8 @@
     "content": "콘텐츠",
     "referrer": "리퍼러",
     "page": "페이지",
-    "originMissing": "정보 없음"
+    "originMissing": "정보 없음",
+    "anotherContact": "다른 연락처의 시뮬레이션",
+    "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다."
   }
 }

@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 
-import { loadContactSimulations } from './contact-simulations';
+import {
+  findSimulationContactId,
+  loadContactSimulations,
+  loadConversationSimulations,
+} from './contact-simulations';
 
 type Row = Record<string, unknown>;
 
@@ -224,5 +228,114 @@ describe('loadContactSimulations', () => {
       'lead_simulations'
     );
     expect(await loadContactSimulations(db, 'contact-1')).toEqual([]);
+  });
+});
+
+function simulationRow(overrides: Row): Row {
+  return {
+    id: 'sim',
+    account_id: 'account-a',
+    contact_id: 'contact-1',
+    code: 'FD-2ABC',
+    submitted_at: '2026-01-02T12:00:00.000Z',
+    contact_name: 'Ana Lima',
+    company: 'Lima Ltda',
+    email: 'ana@lima.test',
+    phone: '11987654321',
+    utm_source: null,
+    utm_medium: null,
+    utm_campaign: null,
+    utm_term: null,
+    utm_content: null,
+    referrer: null,
+    landing_path: null,
+    ...overrides,
+  };
+}
+
+describe('loadConversationSimulations', () => {
+  it('includes the contact’s simulations and a same-account code from the messages, and drops a code from another account', async () => {
+    const db = fakeDb({
+      lead_simulations: [
+        simulationRow({
+          id: 'own',
+          code: 'FD-2ABC',
+          contact_id: 'contact-1',
+          submitted_at: '2026-01-02T12:00:00.000Z',
+        }),
+        simulationRow({
+          id: 'mentioned',
+          code: 'FD-7K2Q',
+          contact_id: 'contact-2',
+          submitted_at: '2026-06-15T12:00:00.000Z',
+          contact_name: 'Bruno',
+        }),
+        simulationRow({
+          id: 'foreign',
+          code: 'FD-9ZZZ',
+          account_id: 'account-b',
+          contact_id: 'contact-9',
+          submitted_at: '2026-07-01T12:00:00.000Z',
+          contact_name: 'Outra conta',
+        }),
+        simulationRow({
+          id: 'unmentioned',
+          code: 'FD-4HJK',
+          contact_id: 'contact-3',
+          contact_name: 'Não citado',
+        }),
+      ],
+      lead_simulation_expenses: [],
+    });
+
+    const simulations = await loadConversationSimulations(db, {
+      accountId: 'account-a',
+      contactId: 'contact-1',
+      messageTexts: ['Olá, segue o código FD-7K2Q e também FD-9ZZZ'],
+    });
+
+    expect(simulations.map((simulation) => simulation.code)).toEqual([
+      'FD-7K2Q',
+      'FD-2ABC',
+    ]);
+    expect(
+      simulations.find((simulation) => simulation.code === 'FD-7K2Q')
+        ?.belongsToAnotherContact
+    ).toBe(true);
+    expect(
+      simulations.find((simulation) => simulation.code === 'FD-2ABC')
+        ?.belongsToAnotherContact
+    ).toBe(false);
+  });
+});
+
+describe('findSimulationContactId', () => {
+  it('returns the contact of this account’s code and nothing for another account or a missing code', async () => {
+    const db = fakeDb({
+      lead_simulations: [
+        simulationRow({
+          id: 'here',
+          code: 'FD-7K2Q',
+          account_id: 'account-a',
+          contact_id: 'contact-2',
+        }),
+        simulationRow({
+          id: 'there',
+          code: 'FD-9ZZZ',
+          account_id: 'account-b',
+          contact_id: 'contact-9',
+        }),
+      ],
+    });
+
+    expect(await findSimulationContactId(db, 'account-a', 'fd-7k2q')).toBe(
+      'contact-2'
+    );
+    expect(
+      await findSimulationContactId(db, 'account-a', 'FD-9ZZZ')
+    ).toBeNull();
+    expect(
+      await findSimulationContactId(db, 'account-a', 'FD-NONE')
+    ).toBeNull();
   });
 });

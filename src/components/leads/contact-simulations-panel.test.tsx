@@ -231,4 +231,27 @@ describe('ContactSimulationsPanel', () => {
     expect(html).not.toMatch(/<(input|textarea|select|button)\b/);
     expect(html).not.toContain('contenteditable');
   });
+
+  it('says when a simulation in the conversation belongs to another contact', () => {
+    const html = render([
+      simulation({
+        id: 'own',
+        code: 'FD-2ABC',
+        belongsToAnotherContact: false,
+      }),
+      simulation({
+        id: 'other',
+        code: 'FD-7K2Q',
+        belongsToAnotherContact: true,
+      }),
+    ]);
+    const own = html.slice(html.indexOf('FD-2ABC'), html.indexOf('FD-7K2Q'));
+    const other = html.slice(html.indexOf('FD-7K2Q'));
+
+    expect(own).not.toContain('Belongs to another contact');
+    expect(other).toContain('Belongs to another contact');
+    expect(
+      render([simulation({ belongsToAnotherContact: true })], 'pt', pt)
+    ).toContain('Pertence a outro contato');
+  });
 });

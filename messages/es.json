@@ -3059,6 +3059,8 @@
     "content": "Contenido",
     "referrer": "Referente",
     "page": "Página",
-    "originMissing": "No informado"
+    "originMissing": "No informado",
+    "anotherContact": "Pertenece a otro contacto",
+    "codeNotFound": "Ninguna simulación con el código {code}."
   }
 }

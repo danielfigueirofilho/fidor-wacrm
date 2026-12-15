@@ -66,6 +66,11 @@ export function ContactSimulationsPanel({
                   {dateLabel}
                 </time>
               </div>
+              {simulation.belongsToAnotherContact ? (
+                <p className="text-muted-foreground mt-1 text-xs">
+                  {t('anotherContact')}
+                </p>
+              ) : null}
               {expenses.length > 0 && (
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-left text-xs">

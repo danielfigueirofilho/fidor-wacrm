@@ -57,6 +57,8 @@ export interface ContactSimulation {
   phone: string;
   origin: ContactSimulationOrigin;
   expenses: ContactSimulationExpense[];
+  /** Set in the inbox when the code was typed in this conversation but the simulation belongs to a different contact. */
+  belongsToAnotherContact?: boolean;
 }
 
 interface SimulationRow {
@@ -87,21 +89,113 @@ interface ExpenseRow {
   installments: number | null;
 }
 
+interface SimulationRowWithContact extends SimulationRow {
+  contact_id: string;
+}
+
+const SIMULATION_COLUMNS =
+  'id, code, submitted_at, contact_name, company, email, phone, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, landing_path';
+
+/** `FD-` plus 4 unambiguous characters, as stored on the simulation. */
+const SIMULATION_CODE = /FD-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}/gi;
+
 export async function loadContactSimulations(
   db: SupabaseClient,
   contactId: string
 ): Promise<ContactSimulation[]> {
   const { data: simulations, error } = await db
     .from('lead_simulations')
-    .select(
-      'id, code, submitted_at, contact_name, company, email, phone, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, landing_path'
-    )
+    .select(SIMULATION_COLUMNS)
     .eq('contact_id', contactId);
   if (error || !simulations) return [];
 
   const rows = simulations as unknown as SimulationRow[];
   if (rows.length === 0) return [];
+  return (await withExpenses(db, rows)) ?? [];
+}
 
+/**
+ * Simulations for the open inbox conversation: the contact's own,
+ * plus any simulation in the same account whose code appears in the
+ * messages. A code that exists only on another account is ignored.
+ */
+export async function loadConversationSimulations(
+  db: SupabaseClient,
+  input: {
+    accountId: string;
+    contactId: string;
+    messageTexts: readonly string[];
+  }
+): Promise<ContactSimulation[]> {
+  const { data: own, error: ownError } = await db
+    .from('lead_simulations')
+    .select(`${SIMULATION_COLUMNS}, contact_id`)
+    .eq('account_id', input.accountId)
+    .eq('contact_id', input.contactId);
+  if (ownError || !own) return [];
+
+  const codes = codesInMessages(input.messageTexts);
+  let mentioned: SimulationRowWithContact[] = [];
+  if (codes.length > 0) {
+    const { data, error } = await db
+      .from('lead_simulations')
+      .select(`${SIMULATION_COLUMNS}, contact_id`)
+      .eq('account_id', input.accountId)
+      .in('code', codes);
+    if (error || !data) return [];
+    mentioned = data as unknown as SimulationRowWithContact[];
+  }
+
+  const byId = new Map<string, SimulationRowWithContact>();
+  for (const row of own as unknown as SimulationRowWithContact[]) {
+    byId.set(row.id, row);
+  }
+  for (const row of mentioned) {
+    if (!byId.has(row.id)) byId.set(row.id, row);
+  }
+  const rows = [...byId.values()];
+  if (rows.length === 0) return [];
+
+  const simulations = await withExpenses(db, rows);
+  if (!simulations) return [];
+  const contactById = new Map(rows.map((row) => [row.id, row.contact_id]));
+  return simulations.map((simulation) => ({
+    ...simulation,
+    belongsToAnotherContact: contactById.get(simulation.id) !== input.contactId,
+  }));
+}
+
+/** Contact that owns this code in the given account, or null. */
+export async function findSimulationContactId(
+  db: SupabaseClient,
+  accountId: string,
+  code: string
+): Promise<string | null> {
+  const normalized = code.trim().toUpperCase();
+  const { data, error } = await db
+    .from('lead_simulations')
+    .select('contact_id')
+    .eq('account_id', accountId)
+    .eq('code', normalized);
+  if (error || !data) return null;
+  const rows = data as unknown as { contact_id: string }[];
+  return rows[0]?.contact_id ?? null;
+}
+
+function codesInMessages(messageTexts: readonly string[]): string[] {
+  const found = new Set<string>();
+  for (const text of messageTexts) {
+    for (const match of text.matchAll(SIMULATION_CODE)) {
+      found.add(match[0].toUpperCase());
+    }
+  }
+  return [...found];
+}
+
+async function withExpenses(
+  db: SupabaseClient,
+  rows: SimulationRow[]
+): Promise<ContactSimulation[] | null> {
   const { data: expenses, error: expenseError } = await db
     .from('lead_simulation_expenses')
     .select(
@@ -111,7 +205,7 @@ export async function loadContactSimulations(
       'simulation_id',
       rows.map((row) => row.id)
     );
-  if (expenseError || !expenses) return [];
+  if (expenseError || !expenses) return null;
 
   const bySimulation = new Map<string, ContactSimulationExpense[]>();
   for (const expense of expenses as unknown as ExpenseRow[]) {
