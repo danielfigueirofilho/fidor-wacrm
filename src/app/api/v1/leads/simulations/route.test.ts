@@ -77,6 +77,112 @@ function createMemory(): Memory {
     return { data: stored, error: null };
   }
 
+  const tails = new Map<string, Promise<void>>();
+
+  function exclusive<T>(key: string, task: () => Promise<T>): Promise<T> {
+    const previous = tails.get(key) ?? Promise.resolve();
+    const run = previous.then(task, task);
+    tails.set(
+      key,
+      run.then(
+        () => undefined,
+        () => undefined
+      )
+    );
+    return run;
+  }
+
+  function rpc(fn: string, args: Record<string, unknown>) {
+    if (fn === 'ensure_lead_funnel') {
+      const accountId = args.p_account_id as string;
+      return exclusive(`funnel:${accountId}`, async () => {
+        await Promise.resolve();
+        const existing = tables.lead_settings.find(
+          (row) => row.account_id === accountId
+        );
+        if (existing) return { data: existing.pipeline_id, error: null };
+
+        const created = insertRow('pipelines', {
+          user_id: args.p_user_id,
+          account_id: accountId,
+          name: args.p_name,
+        });
+        const pipelineId = created.data?.id;
+        const stages = args.p_stages as Array<{
+          name: string;
+          color: string;
+        }>;
+        for (let position = 0; position < stages.length; position += 1) {
+          insertRow('pipeline_stages', {
+            pipeline_id: pipelineId,
+            name: stages[position].name,
+            color: stages[position].color,
+            position,
+          });
+        }
+        const saved = insertRow('lead_settings', {
+          account_id: accountId,
+          pipeline_id: pipelineId,
+        });
+        if (saved.error) {
+          tables.pipelines = tables.pipelines.filter(
+            (row) => row.id !== pipelineId
+          );
+          tables.pipeline_stages = tables.pipeline_stages.filter(
+            (row) => row.pipeline_id !== pipelineId
+          );
+          const winner = tables.lead_settings.find(
+            (row) => row.account_id === accountId
+          );
+          return { data: winner?.pipeline_id ?? null, error: null };
+        }
+        return { data: pipelineId, error: null };
+      });
+    }
+
+    if (fn === 'open_lead_deal') {
+      const accountId = args.p_account_id as string;
+      const contactId = args.p_contact_id as string;
+      return exclusive(`deal:${accountId}:${contactId}`, async () => {
+        await Promise.resolve();
+        const open = tables.deals
+          .filter(
+            (row) =>
+              row.account_id === accountId &&
+              row.contact_id === contactId &&
+              row.pipeline_id === args.p_pipeline_id &&
+              row.status === 'open'
+          )
+          .sort((a, b) =>
+            String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
+          );
+        if (open[0]) return { data: open[0].id, error: null };
+
+        const account = tables.accounts.find((row) => row.id === accountId);
+        const currency =
+          typeof account?.default_currency === 'string' &&
+          account.default_currency.trim()
+            ? account.default_currency.trim()
+            : 'USD';
+        const created = insertRow('deals', {
+          account_id: accountId,
+          user_id: args.p_user_id,
+          pipeline_id: args.p_pipeline_id,
+          stage_id: args.p_stage_id,
+          contact_id: contactId,
+          title: args.p_title,
+          value: 0,
+          currency,
+          status: 'open',
+          created_at: new Date().toISOString(),
+        });
+        return { data: created.data?.id ?? null, error: created.error };
+      });
+    }
+
+    throw new Error(`unexpected rpc ${fn}`);
+  }
+
   function from(table: string) {
     if (!tables[table]) throw new Error(`unexpected table ${table}`);
     let op: 'select' | 'insert' = 'select';
@@ -172,7 +278,7 @@ function createMemory(): Memory {
     return builder;
   }
 
-  return { db: { from } as unknown as SupabaseClient, tables, attempts };
+  return { db: { from, rpc } as unknown as SupabaseClient, tables, attempts };
 }
 
 const CODE = /^FD-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
@@ -507,6 +613,154 @@ describe('POST /api/v1/leads/simulations', () => {
       status: 'open',
     });
     expect(memory.tables.pipelines).toHaveLength(2);
+  });
+
+  it('puts a new card on the first stage by position after the team edits stages', async () => {
+    memory.tables.pipelines.push({
+      id: 'pipe-1',
+      account_id: 'acc-1',
+      name: 'Funil comercial',
+    });
+    memory.tables.lead_settings.push({
+      account_id: 'acc-1',
+      pipeline_id: 'pipe-1',
+    });
+    memory.tables.pipeline_stages.push(
+      {
+        id: 'stage-added',
+        pipeline_id: 'pipe-1',
+        name: 'Recepção',
+        position: 5,
+      },
+      {
+        id: 'stage-renamed',
+        pipeline_id: 'pipe-1',
+        name: 'Em análise',
+        position: 2,
+      }
+    );
+
+    const res = await POST(post(validBody()));
+    const json = await res.json();
+
+    expect(res.status).toBe(201);
+    expect(memory.tables.pipelines).toHaveLength(1);
+    expect(memory.tables.pipelines[0].name).toBe('Funil comercial');
+    expect(memory.tables.deals).toHaveLength(1);
+    expect(memory.tables.deals[0]).toMatchObject({
+      id: json.data.dealId,
+      pipeline_id: 'pipe-1',
+      stage_id: 'stage-renamed',
+      contact_id: json.data.contactId,
+      status: 'open',
+    });
+    expect(memory.tables.lead_simulations[0].deal_id).toBe(json.data.dealId);
+  });
+
+  it('reuses the funnel the first simulation created after the team renames it', async () => {
+    const first = await POST(post(validBody()));
+    const firstJson = await first.json();
+    expect(first.status).toBe(201);
+    const funnelId = memory.tables.pipelines[0].id;
+    memory.tables.pipelines[0].name = 'Funil comercial';
+
+    const second = await POST(
+      post({
+        ...validBody(),
+        phone: '21987654321',
+        company: 'Outra Ltda',
+        email: 'outra@example.com',
+      })
+    );
+    const json = await second.json();
+
+    expect(second.status).toBe(201);
+    expect(memory.tables.pipelines).toHaveLength(1);
+    expect(memory.tables.pipelines[0]).toMatchObject({
+      id: funnelId,
+      name: 'Funil comercial',
+    });
+    expect(json.data.dealId).not.toBe(firstJson.data.dealId);
+    const deal = memory.tables.deals.find(
+      (row) => row.id === json.data.dealId
+    );
+    expect(deal).toMatchObject({
+      pipeline_id: funnelId,
+      title: 'Outra Ltda',
+      status: 'open',
+    });
+    expect(memory.tables.lead_simulations[1].deal_id).toBe(json.data.dealId);
+  });
+
+  it('links a later simulation to the open deal after the team edits the funnel', async () => {
+    memory.tables.contacts.push({
+      id: 'contact-old',
+      account_id: 'acc-1',
+      phone: '5511987654321',
+      phone_normalized: '5511987654321',
+      name: 'Antigo',
+    });
+    memory.tables.pipelines.push({
+      id: 'pipe-1',
+      account_id: 'acc-1',
+      name: 'Funil comercial',
+    });
+    memory.tables.lead_settings.push({
+      account_id: 'acc-1',
+      pipeline_id: 'pipe-1',
+    });
+    memory.tables.pipeline_stages.push(
+      {
+        id: 'stage-added',
+        pipeline_id: 'pipe-1',
+        name: 'Recepção',
+        position: 0,
+      },
+      {
+        id: 'stage-renamed',
+        pipeline_id: 'pipe-1',
+        name: 'Em análise',
+        position: 2,
+      }
+    );
+    memory.tables.deals.push({
+      id: 'deal-open',
+      account_id: 'acc-1',
+      contact_id: 'contact-old',
+      pipeline_id: 'pipe-1',
+      stage_id: 'stage-renamed',
+      status: 'open',
+      created_at: '2026-06-01T00:00:00.000Z',
+    });
+
+    const res = await POST(post(validBody()));
+    const json = await res.json();
+
+    expect(res.status).toBe(201);
+    expect(json.data.dealId).toBe('deal-open');
+    expect(memory.tables.deals).toHaveLength(1);
+    expect(memory.tables.pipelines).toHaveLength(1);
+    expect(memory.tables.lead_simulations[0].deal_id).toBe('deal-open');
+  });
+
+  it('opens one deal and one funnel when five new-phone simulations arrive together', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () => POST(post(validBody())))
+    );
+    const bodies = await Promise.all(responses.map((res) => res.json()));
+
+    expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
+    expect(memory.tables.contacts).toHaveLength(1);
+    expect(memory.tables.pipelines).toHaveLength(1);
+    expect(memory.tables.lead_settings).toHaveLength(1);
+    expect(
+      memory.tables.deals.filter((deal) => deal.status === 'open')
+    ).toHaveLength(1);
+    expect(new Set(bodies.map((body) => body.data.dealId)).size).toBe(1);
+    expect(memory.tables.lead_simulations).toHaveLength(5);
+    for (const row of memory.tables.lead_simulations) {
+      expect(row.deal_id).toBe(bodies[0].data.dealId);
+    }
   });
 
   it('answers 400 and names the invalid phone without writing', async () => {

@@ -6,11 +6,11 @@ Spec: `../spec.md` · ADR-0001
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Primeira simulação da conta cria o funil com as 7 etapas. As seguintes reaproveitam o mesmo funil, mesmo que ele seja renomeado.
-- [ ] Contato sem negócio aberto: card novo na primeira etapa, ligado à simulação.
-- [ ] Contato com negócio aberto: nenhum card novo, simulação ligada ao negócio existente.
-- [ ] Etapas adicionadas, renomeadas ou removidas pela tela do funil não quebram a entrada de leads.
-- [ ] A resposta da API inclui o id do negócio.
-- [ ] Testes cobrem os três casos acima.
+- [x] Primeira simulação da conta cria o funil com as 7 etapas. As seguintes reaproveitam o mesmo funil, mesmo que ele seja renomeado.
+- [x] Contato sem negócio aberto: card novo na primeira etapa, ligado à simulação.
+- [x] Contato com negócio aberto: nenhum card novo, simulação ligada ao negócio existente.
+- [x] Etapas adicionadas, renomeadas ou removidas pela tela do funil não quebram a entrada de leads.
+- [x] A resposta da API inclui o id do negócio.
+- [x] Testes cobrem os três casos acima.

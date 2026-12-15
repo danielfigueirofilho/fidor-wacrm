@@ -95,49 +95,20 @@ async function ensureLeadFunnel(
   accountId: string,
   userId: string
 ): Promise<{ pipelineId: string; stageId: string }> {
-  const { data: settings, error: settingsError } = await db
-    .from('lead_settings')
-    .select('pipeline_id')
-    .eq('account_id', accountId)
-    .maybeSingle();
-  if (settingsError) throw new Error('Failed to read lead settings');
-
-  let pipelineId = settings?.pipeline_id as string | undefined;
-  if (!pipelineId) {
-    const { data: pipeline, error: pipelineError } = await db
-      .from('pipelines')
-      .insert({ user_id: userId, account_id: accountId, name: FUNNEL_NAME })
-      .select('id')
-      .single();
-    if (pipelineError || !pipeline)
-      throw new Error('Failed to create lead funnel');
-    pipelineId = pipeline.id as string;
-
-    const { error: stageError } = await db.from('pipeline_stages').insert(
-      LEAD_FUNNEL_STAGES.map((stage, position) => ({
-        pipeline_id: pipelineId,
-        name: stage.name,
-        color: stage.color,
-        position,
-      }))
-    );
-    if (stageError) throw new Error('Failed to create lead funnel stages');
-
-    const { error: insertError } = await db
-      .from('lead_settings')
-      .insert({ account_id: accountId, pipeline_id: pipelineId });
-    if (isUniqueViolation(insertError)) {
-      const { data: winner, error: rereadError } = await db
-        .from('lead_settings')
-        .select('pipeline_id')
-        .eq('account_id', accountId)
-        .maybeSingle();
-      if (rereadError || !winner?.pipeline_id)
-        throw new Error('Failed to read lead settings');
-      pipelineId = winner.pipeline_id as string;
-    } else if (insertError) {
-      throw new Error('Failed to save lead settings');
-    }
+  // One transaction holds an account lock, then inserts lead_settings
+  // with ON CONFLICT. A second request waits and reuses that funnel.
+  const { data: pipelineId, error } = await db.rpc('ensure_lead_funnel', {
+    p_account_id: accountId,
+    p_user_id: userId,
+    p_name: FUNNEL_NAME,
+    p_stages: LEAD_FUNNEL_STAGES.map((stage) => ({
+      name: stage.name,
+      color: stage.color,
+    })),
+  });
+  if (error || typeof pipelineId !== 'string') {
+    console.error('[leads] funnel ensure failed', error);
+    throw new Error('Failed to create lead funnel');
   }
 
   const { data: stage, error: stageError } = await db
@@ -162,45 +133,21 @@ async function openDeal(
     title: string;
   }
 ): Promise<string> {
-  const { data: existing, error: existingError } = await db
-    .from('deals')
-    .select('id')
-    .eq('account_id', input.accountId)
-    .eq('contact_id', input.contactId)
-    .eq('pipeline_id', input.pipelineId)
-    .eq('status', 'open')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (existingError) throw new Error('Failed to read deals');
-  if (existing?.id) return existing.id as string;
-
-  const { data: account } = await db
-    .from('accounts')
-    .select('default_currency')
-    .eq('id', input.accountId)
-    .maybeSingle();
-
-  const { data: created, error } = await db
-    .from('deals')
-    .insert({
-      account_id: input.accountId,
-      user_id: input.userId,
-      pipeline_id: input.pipelineId,
-      stage_id: input.stageId,
-      contact_id: input.contactId,
-      title: input.title,
-      value: 0,
-      currency: (account?.default_currency as string | undefined) ?? 'USD',
-      status: 'open',
-    })
-    .select('id')
-    .single();
-  if (error || !created) {
+  // Lock is per account and contact, inside the lead function only.
+  // Other funnels keep their own deals, including duplicate open ones.
+  const { data: dealId, error } = await db.rpc('open_lead_deal', {
+    p_account_id: input.accountId,
+    p_user_id: input.userId,
+    p_contact_id: input.contactId,
+    p_pipeline_id: input.pipelineId,
+    p_stage_id: input.stageId,
+    p_title: input.title,
+  });
+  if (error || typeof dealId !== 'string') {
     console.error('[leads] deal insert failed', error);
     throw new Error('Failed to open deal');
   }
-  return created.id as string;
+  return dealId;
 }
 
 async function insertSimulation(
