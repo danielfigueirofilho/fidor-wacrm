@@ -46,7 +46,7 @@ describe('SimulationList', () => {
     expect(html).toContain('Submitted');
     expect(html).toContain('Contact');
     expect(html).toContain('Company');
-    expect(html).toContain('Total');
+    expect(html).toContain('Annual total');
     expect(html).toContain('Expenses');
     expect(html).toContain('Origin');
     expect(html).toContain('FD-AAAA');

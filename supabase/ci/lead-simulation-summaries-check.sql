@@ -23,6 +23,11 @@ BEGIN
   IF v_a IS NULL OR v_b IS NULL OR v_a = v_b THEN
     RAISE EXCEPTION 'signup trigger did not create two simulation accounts';
   END IF;
+  IF public.lead_expense_annual_cents('Mensal', 100000, NULL) IS DISTINCT FROM 1200000
+     OR public.lead_expense_annual_cents('Anual', 100000, NULL) IS DISTINCT FROM 100000
+     OR public.lead_expense_annual_cents('Parcelado', 25000, 4) IS DISTINCT FROM 100000 THEN
+    RAISE EXCEPTION 'lead_expense_annual_cents does not match the worked example';
+  END IF;
   PERFORM set_config('ci.sim_account_a', v_a::text, true);
   PERFORM set_config('ci.sim_account_b', v_b::text, true);
 
@@ -30,7 +35,8 @@ BEGIN
     ('14000000-0000-4000-8000-0000000000a1', '14000000-0000-4000-8000-000000000001', v_a, '15551400001'),
     ('14000000-0000-4000-8000-0000000000b1', '14000000-0000-4000-8000-000000000002', v_b, '15551400002');
 
-  -- 10 mil + 10 mil, one Mensal and one Anual: the total stays 20 mil.
+  -- Mensal 10 mil × 12 + Anual 10 mil = 130 mil cents. Same factors as
+  -- lead_expense_annual_cents and src/lib/leads/annual-total.test.ts.
   INSERT INTO lead_simulations (
     id, account_id, contact_id, code, contact_name, company, email, phone,
     utm_campaign, utm_source, submitted_at
@@ -89,8 +95,8 @@ BEGIN
   FROM lead_simulation_summaries
   WHERE id = '14000000-0000-4000-8000-0000000000c1';
 
-  IF v_total IS DISTINCT FROM 2000000 THEN
-    RAISE EXCEPTION 'total_cents is % — expected the typed sum 2000000', v_total;
+  IF v_total IS DISTINCT FROM 13000000 THEN
+    RAISE EXCEPTION 'total_cents is % — expected the annual total 13000000', v_total;
   END IF;
   IF v_count IS DISTINCT FROM 2 THEN
     RAISE EXCEPTION 'expense_count is %', v_count;
@@ -110,6 +116,9 @@ BEGIN
   WHERE id = '14000000-0000-4000-8000-0000000000c2';
   IF v_label IS DISTINCT FROM 'blog.example' THEN
     RAISE EXCEPTION 'referrer origin is %', v_label;
+  END IF;
+  IF v_total IS DISTINCT FROM 60000 THEN
+    RAISE EXCEPTION 'Mensal 5000 annual total is %', v_total;
   END IF;
 
   SELECT total_cents, expense_count INTO v_total, v_count
@@ -149,7 +158,7 @@ BEGIN
   SELECT total_cents INTO v_total
   FROM lead_simulation_summaries
   WHERE code = 'FD-AAAA';
-  IF v_total IS DISTINCT FROM 2000000 THEN
+  IF v_total IS DISTINCT FROM 13000000 THEN
     RAISE EXCEPTION 'total under the member role is %', v_total;
   END IF;
 

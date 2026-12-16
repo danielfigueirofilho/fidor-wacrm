@@ -260,6 +260,23 @@ BEGIN
   IF NOT has_table_privilege('authenticated', 'public.lead_simulation_summaries', 'SELECT') THEN
     RAISE EXCEPTION 'authenticated cannot select lead_simulation_summaries — migration 073 grants are wrong';
   END IF;
+  IF to_regprocedure('public.lead_expense_annual_cents(text,integer,integer)') IS NULL THEN
+    RAISE EXCEPTION 'lead_expense_annual_cents is missing — migration 074 did not apply';
+  END IF;
+  IF NOT has_function_privilege(
+    'authenticated',
+    'public.lead_expense_annual_cents(text,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authenticated cannot execute lead_expense_annual_cents — migration 074 grants are wrong';
+  END IF;
+  IF has_function_privilege(
+    'anon',
+    'public.lead_expense_annual_cents(text,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'anon can execute lead_expense_annual_cents — migration 074 grants are wrong';
+  END IF;
 
   RAISE NOTICE 'schema verification passed';
 END

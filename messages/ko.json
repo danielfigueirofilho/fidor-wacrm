@@ -3068,7 +3068,7 @@
     "openSimulation": "{code} 시뮬레이션 열기",
     "openSimulationPage": "시뮬레이션 페이지 열기",
     "backToSimulations": "시뮬레이션 목록으로",
-    "total": "합계",
+    "total": "연간 합계",
     "viewContact": "연락처 보기",
     "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다.",
     "contactColumn": "시뮬레이션"
@@ -3086,7 +3086,7 @@
       "submittedAt": "제출",
       "contact": "연락처",
       "company": "회사",
-      "total": "합계",
+      "total": "연간 합계",
       "expenses": "지출",
       "origin": "유입"
     },

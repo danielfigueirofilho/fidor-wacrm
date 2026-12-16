@@ -164,8 +164,9 @@ describe('/leads/[code]', () => {
     expect(html).toContain('Parcelado');
     expect(html).toMatch(/Parcelado<\/td><td[^>]*>6<\/td>/);
     expect(html.indexOf('Unimed')).toBeLessThan(html.indexOf('Porto'));
-    expect(html).toContain('Total');
-    expect(html).toContain('R$2,300.50');
+    expect(html).toContain('Annual total');
+    expect(html).toContain('R$18,603.00');
+    expect(html).not.toContain('R$2,300.50');
     expect(html).toContain('As the lead typed it');
     expect(html).toContain('Ana Lima');
     expect(html).toContain('Lima Ltda');
@@ -186,7 +187,8 @@ describe('/leads/[code]', () => {
     expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain(
       'Voltar às simulações'
     );
-    expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain('R$\u00a02.300,50');
+    expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain('Total anual');
+    expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain('R$\u00a018.603,00');
     expect(await renderPage('FD-7K2Q', 'es', es)).toContain('Ver el contacto');
     expect(await renderPage('FD-7K2Q', 'es', es)).toContain(
       'Volver a las simulaciones'

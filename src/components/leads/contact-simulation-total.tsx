@@ -16,6 +16,7 @@ export function ContactSimulationTotal({
 }: {
   simulation: ContactListSimulation | null;
 }) {
+  const t = useTranslations('LeadSimulations');
   const locale = useLocale();
   if (!simulation) {
     return <span className="text-muted-foreground">—</span>;
@@ -27,7 +28,7 @@ export function ContactSimulationTotal({
       className="text-primary text-sm underline-offset-4 hover:underline"
       onClick={(event) => event.stopPropagation()}
     >
-      {formatExpenseValue(simulation.totalCents, locale)}
+      {t('total')} {formatExpenseValue(simulation.totalCents, locale)}
     </a>
   );
 }

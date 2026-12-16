@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
+import { simulationAnnualCents } from '@/lib/leads/annual-total';
 import { INSTALLMENT_PERIODICITY } from '@/lib/leads/simulation-payload';
 import {
   formatExpenseValue,
@@ -232,6 +233,10 @@ export function SimulationDetails({
           </table>
         </div>
       )}
+      <p className="text-foreground mt-2 text-sm font-medium">
+        {t('total')}{' '}
+        {formatExpenseValue(simulationAnnualCents(expenses), locale)}
+      </p>
       <p className="text-muted-foreground mt-2 text-[10px] font-medium tracking-wide uppercase">
         {t('typedContact')}
       </p>

@@ -37,6 +37,7 @@ describe('ContactSimulationTotal', () => {
     );
 
     expect(html).toContain('href="/leads/FD-NEW2"');
+    expect(html).toContain('Annual total');
     expect(html).toContain('R$20,000.00');
     expect(html).not.toContain('—');
   });
@@ -70,6 +71,7 @@ describe('ContactSimulationTotal', () => {
       pt
     );
 
+    expect(html).toContain('Total anual');
     expect(html).toContain('R$\u00a020.000,00');
   });
 });

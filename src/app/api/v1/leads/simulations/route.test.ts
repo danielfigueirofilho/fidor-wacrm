@@ -22,6 +22,8 @@ vi.mock('@/lib/api/v1/contacts', async (importOriginal) => {
   };
 });
 
+import { simulationAnnualCents } from '@/lib/leads/annual-total';
+import { appendSimulationNote } from '@/lib/leads/simulation-note';
 import { POST } from './route';
 
 type Row = Record<string, unknown>;
@@ -42,7 +44,7 @@ const UNIQUES: Record<string, string[][]> = {
 function createMemory(): Memory {
   const tables: Record<string, Row[]> = {
     contacts: [],
-    accounts: [{ id: 'acc-1', default_currency: 'BRL' }],
+    accounts: [{ id: 'acc-1', default_currency: 'USD' }],
     pipelines: [],
     pipeline_stages: [],
     deals: [],
@@ -166,12 +168,6 @@ function createMemory(): Memory {
           );
         if (open[0]) return { data: open[0].id, error: null };
 
-        const account = tables.accounts.find((row) => row.id === accountId);
-        const currency =
-          typeof account?.default_currency === 'string' &&
-          account.default_currency.trim()
-            ? account.default_currency.trim()
-            : 'USD';
         const created = insertRow('deals', {
           account_id: accountId,
           user_id: args.p_user_id,
@@ -180,7 +176,7 @@ function createMemory(): Memory {
           contact_id: contactId,
           title: args.p_title,
           value: 0,
-          currency,
+          currency: 'BRL',
           status: 'open',
           created_at: new Date().toISOString(),
         });
@@ -189,46 +185,80 @@ function createMemory(): Memory {
     }
 
     if (fn === 'insert_lead_simulation') {
-      const created = insertRow('lead_simulations', {
-        account_id: args.p_account_id,
-        contact_id: args.p_contact_id,
-        deal_id: args.p_deal_id,
-        code: args.p_code,
-        contact_name: args.p_contact_name,
-        company: args.p_company,
-        email: args.p_email,
-        phone: args.p_phone,
-        utm_source: args.p_utm_source,
-        utm_medium: args.p_utm_medium,
-        utm_campaign: args.p_utm_campaign,
-        utm_term: args.p_utm_term,
-        utm_content: args.p_utm_content,
-        referrer: args.p_referrer,
-        landing_path: args.p_landing_path,
-        submitted_at: args.p_submitted_at,
-      });
-      if (created.error || !created.data) {
-        return { data: null, error: created.error };
-      }
-      const simulationId = created.data.id;
-      const expenses = (args.p_expenses as Row[]) ?? [];
-      for (const expense of expenses) {
-        const saved = insertRow('lead_simulation_expenses', {
-          ...expense,
-          simulation_id: simulationId,
-        });
-        if (saved.error) {
-          tables.lead_simulations = tables.lead_simulations.filter(
-            (row) => row.id !== simulationId
+      return exclusive(
+        `deal:${args.p_account_id}:${args.p_contact_id}`,
+        async () => {
+          await Promise.resolve();
+          const created = insertRow('lead_simulations', {
+            account_id: args.p_account_id,
+            contact_id: args.p_contact_id,
+            deal_id: args.p_deal_id,
+            code: args.p_code,
+            contact_name: args.p_contact_name,
+            company: args.p_company,
+            email: args.p_email,
+            phone: args.p_phone,
+            utm_source: args.p_utm_source,
+            utm_medium: args.p_utm_medium,
+            utm_campaign: args.p_utm_campaign,
+            utm_term: args.p_utm_term,
+            utm_content: args.p_utm_content,
+            referrer: args.p_referrer,
+            landing_path: args.p_landing_path,
+            submitted_at: args.p_submitted_at,
+          });
+          if (created.error || !created.data) {
+            return { data: null, error: created.error };
+          }
+          const simulationId = created.data.id;
+          const expenses = (args.p_expenses as Row[]) ?? [];
+          for (const expense of expenses) {
+            const saved = insertRow('lead_simulation_expenses', {
+              ...expense,
+              simulation_id: simulationId,
+            });
+            if (saved.error) {
+              tables.lead_simulations = tables.lead_simulations.filter(
+                (row) => row.id !== simulationId
+              );
+              tables.lead_simulation_expenses =
+                tables.lead_simulation_expenses.filter(
+                  (row) => row.simulation_id !== simulationId
+                );
+              return { data: null, error: saved.error };
+            }
+          }
+          const deal = tables.deals.find(
+            (row) =>
+              row.id === args.p_deal_id &&
+              row.account_id === args.p_account_id &&
+              row.contact_id === args.p_contact_id &&
+              row.status === 'open'
           );
-          tables.lead_simulation_expenses =
-            tables.lead_simulation_expenses.filter(
-              (row) => row.simulation_id !== simulationId
+          if (deal) {
+            deal.value =
+              simulationAnnualCents(
+                expenses.map((expense) => ({
+                  periodicity: String(expense.periodicity),
+                  valueCents: Number(expense.value_cents),
+                  installments:
+                    expense.installments == null
+                      ? null
+                      : Number(expense.installments),
+                }))
+              ) / 100;
+            deal.currency = 'BRL';
+            deal.notes = appendSimulationNote(
+              typeof deal.notes === 'string' ? deal.notes : null,
+              String(args.p_code)
             );
-          return { data: null, error: saved.error };
+          }
+          return {
+            data: { id: simulationId, code: args.p_code },
+            error: null,
+          };
         }
-      }
-      return { data: { id: simulationId, code: args.p_code }, error: null };
+      );
     }
 
     throw new Error(`unexpected rpc ${fn}`);
@@ -471,8 +501,9 @@ describe('POST /api/v1/leads/simulations', () => {
       pipeline_id: memory.tables.pipelines[0].id,
       stage_id: stages[0].id,
       title: 'Lima Ltda',
-      value: 0,
+      value: 20000,
       currency: 'BRL',
+      notes: `Simulação ${json.data.code}`,
       status: 'open',
     });
 
@@ -534,6 +565,11 @@ describe('POST /api/v1/leads/simulations', () => {
     expect(res.status).toBe(500);
     expect(memory.tables.lead_simulations).toEqual([]);
     expect(memory.tables.lead_simulation_expenses).toEqual([]);
+    expect(memory.tables.deals[0]).toMatchObject({
+      value: 0,
+      currency: 'BRL',
+    });
+    expect(memory.tables.deals[0].notes).toBeUndefined();
   });
 
   it('recreates stage Novo when the site funnel has no stages', async () => {
@@ -630,6 +666,14 @@ describe('POST /api/v1/leads/simulations', () => {
     expect(memory.tables.contacts[0].name).toBe('Antigo');
     expect(memory.tables.pipelines).toHaveLength(1);
     expect(memory.tables.deals).toHaveLength(2);
+    expect(memory.tables.deals.find((deal) => deal.id === 'deal-new')).toMatchObject({
+      value: 20000,
+      currency: 'BRL',
+      notes: `Simulação ${json.data.code}`,
+    });
+    expect(memory.tables.deals.find((deal) => deal.id === 'deal-old')).not.toMatchObject({
+      value: 20000,
+    });
     expect(memory.tables.lead_simulations[0]).toMatchObject({
       contact_name: 'Ana Lima',
       phone: '11987654321',
@@ -837,13 +881,91 @@ describe('POST /api/v1/leads/simulations', () => {
     expect(memory.tables.lead_simulations[0].deal_id).toBe('deal-open');
   });
 
-  it('opens one deal and one funnel when five new-phone simulations arrive together', async () => {
+  it('replaces the open card value and appends the new code under the team notes', async () => {
+    memory.tables.contacts.push({
+      id: 'contact-old',
+      account_id: 'acc-1',
+      phone: '5511987654321',
+      phone_normalized: '5511987654321',
+      name: 'Antigo',
+    });
+    memory.tables.pipelines.push({
+      id: 'pipe-1',
+      account_id: 'acc-1',
+      name: 'Leads do site',
+    });
+    memory.tables.lead_settings.push({
+      account_id: 'acc-1',
+      pipeline_id: 'pipe-1',
+    });
+    memory.tables.pipeline_stages.push({
+      id: 'stage-novo',
+      pipeline_id: 'pipe-1',
+      name: 'Novo',
+      position: 0,
+    });
+    memory.tables.deals.push({
+      id: 'deal-open',
+      account_id: 'acc-1',
+      contact_id: 'contact-old',
+      pipeline_id: 'pipe-1',
+      stage_id: 'stage-calc',
+      title: 'Antiga',
+      value: 10,
+      currency: 'USD',
+      notes: 'Ligar amanhã',
+      status: 'open',
+      created_at: '2026-06-01T00:00:00.000Z',
+    });
+
+    const first = await POST(post(validBody()));
+    const firstJson = await first.json();
+    expect(first.status).toBe(201);
+    expect(firstJson.data.dealId).toBe('deal-open');
+    expect(memory.tables.deals[0]).toMatchObject({
+      title: 'Antiga',
+      stage_id: 'stage-calc',
+      value: 20000,
+      currency: 'BRL',
+      notes: `Ligar amanhã\nSimulação ${firstJson.data.code}`,
+    });
+
+    const second = await POST(
+      post({
+        ...validBody(),
+        expenses: [
+          {
+            type: 'Cyber',
+            renewal: 'Não sei',
+            periodicity: 'Anual',
+            valueCents: 50000,
+            supplier: 'Outra',
+          },
+        ],
+      })
+    );
+    const secondJson = await second.json();
+
+    expect(second.status).toBe(201);
+    expect(secondJson.data.dealId).toBe('deal-open');
+    expect(memory.tables.deals).toHaveLength(1);
+    expect(memory.tables.deals[0]).toMatchObject({
+      title: 'Antiga',
+      stage_id: 'stage-calc',
+      value: 500,
+      currency: 'BRL',
+      notes: `Ligar amanhã\nSimulação ${firstJson.data.code}\nSimulação ${secondJson.data.code}`,
+    });
+  });
+
+  it('opens one deal and one funnel when ten new-phone simulations arrive together', async () => {
     const responses = await Promise.all(
-      Array.from({ length: 5 }, () => POST(post(validBody())))
+      Array.from({ length: 10 }, () => POST(post(validBody())))
     );
     const bodies = await Promise.all(responses.map((res) => res.json()));
 
-    expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201]);
+    expect(responses).toHaveLength(10);
+    expect(responses.every((res) => res.status === 201)).toBe(true);
     expect(memory.tables.contacts).toHaveLength(1);
     expect(memory.tables.pipelines).toHaveLength(1);
     expect(memory.tables.lead_settings).toHaveLength(1);
@@ -851,10 +973,17 @@ describe('POST /api/v1/leads/simulations', () => {
       memory.tables.deals.filter((deal) => deal.status === 'open')
     ).toHaveLength(1);
     expect(new Set(bodies.map((body) => body.data.dealId)).size).toBe(1);
-    expect(memory.tables.lead_simulations).toHaveLength(5);
+    expect(memory.tables.lead_simulations).toHaveLength(10);
     for (const row of memory.tables.lead_simulations) {
       expect(row.deal_id).toBe(bodies[0].data.dealId);
     }
+    const deal = memory.tables.deals[0];
+    const lines = String(deal.notes).split('\n');
+    expect(deal.value).toBe(20000);
+    expect(deal.currency).toBe('BRL');
+    expect(lines).toHaveLength(10);
+    expect(new Set(lines).size).toBe(10);
+    expect(lines.every((line) => line.startsWith('Simulação FD-'))).toBe(true);
   });
 
   it('answers 400 and names the invalid phone without writing', async () => {

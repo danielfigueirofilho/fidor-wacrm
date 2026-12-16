@@ -127,6 +127,8 @@ describe('ContactSimulationsPanel', () => {
     expect(html).toContain('Renewal');
     expect(html).toContain('R$1,500.50');
     expect(html).toContain('R$800.00');
+    expect(html).toContain('Annual total');
+    expect(html).toContain('R$18,603.00');
     expect(html).not.toContain('US$');
     expect(html).toContain('Em até 1 mês');
     expect(html).toContain('Não sei');
@@ -351,6 +353,8 @@ describe('ContactSimulationsPanel', () => {
     expect(expanded).toContain('Renewal');
     expect(expanded).toContain('Unimed');
     expect(expanded).toContain('R$1,500.50');
+    expect(expanded).toContain('Annual total');
+    expect(expanded).toContain('R$9,003.00');
     expect(expanded).toContain('6');
     expect(expanded).toContain(
       'Open it at <span class="whitespace-nowrap">/leads/FD-7K2Q</span>'

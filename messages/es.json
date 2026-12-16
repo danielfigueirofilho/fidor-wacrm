@@ -3068,7 +3068,7 @@
     "openSimulation": "Abrir la simulación {code}",
     "openSimulationPage": "Abrir la página de la simulación",
     "backToSimulations": "Volver a las simulaciones",
-    "total": "Total",
+    "total": "Total anual",
     "viewContact": "Ver el contacto",
     "codeNotFound": "Ninguna simulación con el código {code}.",
     "contactColumn": "Simulación"
@@ -3086,7 +3086,7 @@
       "submittedAt": "Envío",
       "contact": "Contacto",
       "company": "Empresa",
-      "total": "Total",
+      "total": "Total anual",
       "expenses": "Gastos",
       "origin": "Origen"
     },

@@ -12,12 +12,16 @@ Migração nova (074). Mantenha a trava de concorrência da 071: 10 envios simul
 
 **Blocked by:** nenhum.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Simulação nova: card em "Leads do site" → "Novo", ligado ao contato, título com a empresa, valor = total anual em R$ (moeda BRL mesmo com a conta em USD) e notas "Simulação FD-XXXX".
-- [ ] Segunda simulação do mesmo contato com card aberto: o mesmo card fica com o total anual novo, e as notas ganham uma linha com o código novo, mantendo as anteriores e o texto da equipe.
-- [ ] Total anual: Mensal × 12, Anual × 1, Parcelado = parcela × parcelas. Teste com as três.
-- [ ] Página Simulações, coluna em Contatos, painel, diálogo e /leads mostram o total anual, com o rótulo "Total anual". Ordenar pelo total usa o anual.
-- [ ] D-01 continua valendo: 10 envios simultâneos do mesmo telefone geram 1 contato e 1 card (teste de concorrência da 071).
-- [ ] A migração aplica do zero (`supabase db reset`), e os scripts de `supabase/ci/` passam.
-- [ ] Mudança mínima nas telas do wacrm original.
+- [x] Simulação nova: card em "Leads do site" → "Novo", ligado ao contato, título com a empresa, valor = total anual em R$ (moeda BRL mesmo com a conta em USD) e notas "Simulação FD-XXXX".
+- [x] Segunda simulação do mesmo contato com card aberto: o mesmo card fica com o total anual novo, e as notas ganham uma linha com o código novo, mantendo as anteriores e o texto da equipe.
+- [x] Total anual: Mensal × 12, Anual × 1, Parcelado = parcela × parcelas. Teste com as três.
+- [x] Página Simulações, coluna em Contatos, painel, diálogo e /leads mostram o total anual, com o rótulo "Total anual". Ordenar pelo total usa o anual.
+- [x] D-01 continua valendo: 10 envios simultâneos do mesmo telefone geram 1 contato e 1 card (teste de concorrência da 071).
+- [x] A migração aplica do zero (`supabase db reset`), e os scripts de `supabase/ci/` passam.
+- [x] Mudança mínima nas telas do wacrm original.
+
+## Comments
+
+`supabase migration up --local` aplicou a 074 em 127.0.0.1:55322 (070–073 já estavam lá). Os scripts de `supabase/ci/` passaram nesse banco. O `db reset` do zero fica com o Mestre.

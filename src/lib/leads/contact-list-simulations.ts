@@ -19,8 +19,7 @@ interface SummaryRow {
 /**
  * Latest simulation per contact for the contacts on this page.
  * One read of `lead_simulation_summaries`. The view's `total_cents`
- * is the sum of `value_cents` for that simulation, with no
- * periodicity conversion. A contact with no row is absent.
+ * is the annual total (migration 074). A contact with no row is absent.
  */
 export async function loadLatestSimulationTotals(
   db: SupabaseClient,
