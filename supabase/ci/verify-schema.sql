@@ -277,6 +277,24 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'anon can execute lead_expense_annual_cents — migration 074 grants are wrong';
   END IF;
+  IF to_regprocedure('public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'store_lead_simulation is missing — migration 075 did not apply';
+  END IF;
+  IF has_function_privilege(
+    'anon',
+    'public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)',
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'authenticated',
+    'public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)',
+    'EXECUTE'
+  ) OR NOT has_function_privilege(
+    'service_role',
+    'public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'store_lead_simulation grants are wrong — migration 075';
+  END IF;
   IF EXISTS (
     SELECT 1
     FROM information_schema.columns

@@ -62,19 +62,16 @@ export async function receiveSimulation(
   ]);
 
   const funnel = await ensureLeadFunnel(db, input.accountId, auditUserId);
-  const dealId = await openDeal(db, {
+  // One RPC: opening the card and storing the simulation share a
+  // transaction. If the simulation does not commit, neither does a new
+  // card or an update of value and notes on a card that was already open.
+  const stored = await storeSimulation(db, {
     accountId: input.accountId,
     userId: auditUserId,
     contactId: contact.id,
     pipelineId: funnel.pipelineId,
     stageId: funnel.stageId,
     title: parsed.company,
-  });
-
-  const stored = await insertSimulation(db, {
-    accountId: input.accountId,
-    contactId: contact.id,
-    dealId,
     parsed,
   });
 
@@ -84,7 +81,7 @@ export async function receiveSimulation(
     contactId: contact.id,
     contactUrl: input.contactUrlFor(contact.id),
     isNewContact: contact.created,
-    dealId,
+    dealId: stored.dealId,
   };
 }
 
@@ -138,7 +135,7 @@ async function ensureLeadFunnel(
   return { pipelineId, stageId: createdId };
 }
 
-async function openDeal(
+async function storeSimulation(
   db: SupabaseClient,
   input: {
     accountId: string;
@@ -147,42 +144,20 @@ async function openDeal(
     pipelineId: string;
     stageId: string;
     title: string;
-  }
-): Promise<string> {
-  // Lock is per account and contact, inside the lead function only.
-  // Other funnels keep their own deals, including duplicate open ones.
-  const { data: dealId, error } = await db.rpc('open_lead_deal', {
-    p_account_id: input.accountId,
-    p_user_id: input.userId,
-    p_contact_id: input.contactId,
-    p_pipeline_id: input.pipelineId,
-    p_stage_id: input.stageId,
-    p_title: input.title,
-  });
-  if (error || typeof dealId !== 'string') {
-    console.error('[leads] deal insert failed', error);
-    throw new Error('Failed to open deal');
-  }
-  return dealId;
-}
-
-async function insertSimulation(
-  db: SupabaseClient,
-  input: {
-    accountId: string;
-    contactId: string;
-    dealId: string;
     parsed: ParsedSimulation;
   }
-): Promise<{ id: string; code: string }> {
+): Promise<{ id: string; code: string; dealId: string }> {
   const submittedAt = new Date().toISOString();
 
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
     const code = simulationCode();
-    const { data, error } = await db.rpc('insert_lead_simulation', {
+    const { data, error } = await db.rpc('store_lead_simulation', {
       p_account_id: input.accountId,
+      p_user_id: input.userId,
       p_contact_id: input.contactId,
-      p_deal_id: input.dealId,
+      p_pipeline_id: input.pipelineId,
+      p_stage_id: input.stageId,
+      p_title: input.title,
       p_code: code,
       p_contact_name: input.parsed.name,
       p_company: input.parsed.company,
@@ -213,11 +188,11 @@ async function insertSimulation(
       throw new Error('Failed to store simulation');
     }
 
-    const stored = data as { id?: string; code?: string };
-    if (!stored.id || !stored.code) {
+    const stored = data as { id?: string; code?: string; deal_id?: string };
+    if (!stored.id || !stored.code || !stored.deal_id) {
       throw new Error('Failed to store simulation');
     }
-    return { id: stored.id, code: stored.code };
+    return { id: stored.id, code: stored.code, dealId: stored.deal_id };
   }
 
   throw new Error('Failed to allocate simulation code');

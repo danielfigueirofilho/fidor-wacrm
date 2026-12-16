@@ -102,6 +102,107 @@ function createMemory(): Memory {
     return run;
   }
 
+  function findOpenDeal(args: Record<string, unknown>): Row | undefined {
+    const open = tables.deals
+      .filter(
+        (row) =>
+          row.account_id === args.p_account_id &&
+          row.contact_id === args.p_contact_id &&
+          row.pipeline_id === args.p_pipeline_id &&
+          row.status === 'open'
+      )
+      .sort((a, b) =>
+        String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
+      );
+    return open[0];
+  }
+
+  function insertOpenDeal(args: Record<string, unknown>) {
+    return insertRow('deals', {
+      account_id: args.p_account_id,
+      user_id: args.p_user_id,
+      pipeline_id: args.p_pipeline_id,
+      stage_id: args.p_stage_id,
+      contact_id: args.p_contact_id,
+      title: args.p_title,
+      value: 0,
+      currency: 'BRL',
+      status: 'open',
+      created_at: new Date().toISOString(),
+    });
+  }
+
+  function writeSimulation(args: Record<string, unknown>, dealId: unknown) {
+    const created = insertRow('lead_simulations', {
+      account_id: args.p_account_id,
+      contact_id: args.p_contact_id,
+      deal_id: dealId,
+      code: args.p_code,
+      contact_name: args.p_contact_name,
+      company: args.p_company,
+      email: args.p_email,
+      phone: args.p_phone,
+      utm_source: args.p_utm_source,
+      utm_medium: args.p_utm_medium,
+      utm_campaign: args.p_utm_campaign,
+      utm_term: args.p_utm_term,
+      utm_content: args.p_utm_content,
+      referrer: args.p_referrer,
+      landing_path: args.p_landing_path,
+      submitted_at: args.p_submitted_at,
+    });
+    if (created.error || !created.data) {
+      return { data: null, error: created.error };
+    }
+    const simulationId = created.data.id;
+    const expenses = (args.p_expenses as Row[]) ?? [];
+    for (const expense of expenses) {
+      const saved = insertRow('lead_simulation_expenses', {
+        ...expense,
+        simulation_id: simulationId,
+      });
+      if (saved.error) {
+        tables.lead_simulations = tables.lead_simulations.filter(
+          (row) => row.id !== simulationId
+        );
+        tables.lead_simulation_expenses =
+          tables.lead_simulation_expenses.filter(
+            (row) => row.simulation_id !== simulationId
+          );
+        return { data: null, error: saved.error };
+      }
+    }
+    const deal = tables.deals.find(
+      (row) =>
+        row.id === dealId &&
+        row.account_id === args.p_account_id &&
+        row.contact_id === args.p_contact_id &&
+        row.status === 'open'
+    );
+    if (deal) {
+      deal.value =
+        simulationAnnualCents(
+          expenses.map((expense) => ({
+            periodicity: String(expense.periodicity),
+            valueCents: Number(expense.value_cents),
+            installments:
+              expense.installments == null
+                ? null
+                : Number(expense.installments),
+          }))
+        ) / 100;
+      deal.currency = 'BRL';
+      deal.notes = appendSimulationNote(
+        typeof deal.notes === 'string' ? deal.notes : null,
+        String(args.p_code)
+      );
+    }
+    return {
+      data: { id: simulationId, code: args.p_code },
+      error: null,
+    };
+  }
+
   function rpc(fn: string, args: Record<string, unknown>) {
     if (fn === 'ensure_lead_funnel') {
       const accountId = args.p_account_id as string;
@@ -151,37 +252,16 @@ function createMemory(): Memory {
     }
 
     if (fn === 'open_lead_deal') {
-      const accountId = args.p_account_id as string;
-      const contactId = args.p_contact_id as string;
-      return exclusive(`deal:${accountId}:${contactId}`, async () => {
-        await Promise.resolve();
-        const open = tables.deals
-          .filter(
-            (row) =>
-              row.account_id === accountId &&
-              row.contact_id === contactId &&
-              row.pipeline_id === args.p_pipeline_id &&
-              row.status === 'open'
-          )
-          .sort((a, b) =>
-            String(b.created_at ?? '').localeCompare(String(a.created_at ?? ''))
-          );
-        if (open[0]) return { data: open[0].id, error: null };
-
-        const created = insertRow('deals', {
-          account_id: accountId,
-          user_id: args.p_user_id,
-          pipeline_id: args.p_pipeline_id,
-          stage_id: args.p_stage_id,
-          contact_id: contactId,
-          title: args.p_title,
-          value: 0,
-          currency: 'BRL',
-          status: 'open',
-          created_at: new Date().toISOString(),
-        });
-        return { data: created.data?.id ?? null, error: created.error };
-      });
+      return exclusive(
+        `deal:${args.p_account_id}:${args.p_contact_id}`,
+        async () => {
+          await Promise.resolve();
+          const open = findOpenDeal(args);
+          if (open) return { data: open.id, error: null };
+          const created = insertOpenDeal(args);
+          return { data: created.data?.id ?? null, error: created.error };
+        }
+      );
     }
 
     if (fn === 'insert_lead_simulation') {
@@ -189,72 +269,33 @@ function createMemory(): Memory {
         `deal:${args.p_account_id}:${args.p_contact_id}`,
         async () => {
           await Promise.resolve();
-          const created = insertRow('lead_simulations', {
-            account_id: args.p_account_id,
-            contact_id: args.p_contact_id,
-            deal_id: args.p_deal_id,
-            code: args.p_code,
-            contact_name: args.p_contact_name,
-            company: args.p_company,
-            email: args.p_email,
-            phone: args.p_phone,
-            utm_source: args.p_utm_source,
-            utm_medium: args.p_utm_medium,
-            utm_campaign: args.p_utm_campaign,
-            utm_term: args.p_utm_term,
-            utm_content: args.p_utm_content,
-            referrer: args.p_referrer,
-            landing_path: args.p_landing_path,
-            submitted_at: args.p_submitted_at,
-          });
-          if (created.error || !created.data) {
-            return { data: null, error: created.error };
-          }
-          const simulationId = created.data.id;
-          const expenses = (args.p_expenses as Row[]) ?? [];
-          for (const expense of expenses) {
-            const saved = insertRow('lead_simulation_expenses', {
-              ...expense,
-              simulation_id: simulationId,
-            });
-            if (saved.error) {
-              tables.lead_simulations = tables.lead_simulations.filter(
-                (row) => row.id !== simulationId
+          return writeSimulation(args, args.p_deal_id);
+        }
+      );
+    }
+
+    // Card and simulation commit together. A failure drops a card this
+    // call just opened and leaves an older card's value and notes alone.
+    if (fn === 'store_lead_simulation') {
+      return exclusive(
+        `deal:${args.p_account_id}:${args.p_contact_id}`,
+        async () => {
+          await Promise.resolve();
+          const open = findOpenDeal(args);
+          const created = open ? null : insertOpenDeal(args);
+          const dealId = open?.id ?? created?.data?.id;
+          if (!dealId) return { data: null, error: created?.error ?? null };
+          const stored = writeSimulation(args, dealId);
+          if (stored.error || !stored.data) {
+            if (created?.data?.id) {
+              tables.deals = tables.deals.filter(
+                (row) => row.id !== created.data?.id
               );
-              tables.lead_simulation_expenses =
-                tables.lead_simulation_expenses.filter(
-                  (row) => row.simulation_id !== simulationId
-                );
-              return { data: null, error: saved.error };
             }
-          }
-          const deal = tables.deals.find(
-            (row) =>
-              row.id === args.p_deal_id &&
-              row.account_id === args.p_account_id &&
-              row.contact_id === args.p_contact_id &&
-              row.status === 'open'
-          );
-          if (deal) {
-            deal.value =
-              simulationAnnualCents(
-                expenses.map((expense) => ({
-                  periodicity: String(expense.periodicity),
-                  valueCents: Number(expense.value_cents),
-                  installments:
-                    expense.installments == null
-                      ? null
-                      : Number(expense.installments),
-                }))
-              ) / 100;
-            deal.currency = 'BRL';
-            deal.notes = appendSimulationNote(
-              typeof deal.notes === 'string' ? deal.notes : null,
-              String(args.p_code)
-            );
+            return { data: null, error: stored.error };
           }
           return {
-            data: { id: simulationId, code: args.p_code },
+            data: { ...stored.data, deal_id: dealId },
             error: null,
           };
         }
@@ -557,19 +598,92 @@ describe('POST /api/v1/leads/simulations', () => {
     ]);
   });
 
-  it('does not keep a simulation when storing its expenses fails', async () => {
+  it('does not keep a card or a simulation when storing expenses fails', async () => {
     memory.flags.failExpenses = true;
 
     const res = await POST(post(validBody()));
 
     expect(res.status).toBe(500);
+    expect(memory.tables.contacts).toHaveLength(1);
+    expect(mocks.addContactTags).toHaveBeenCalled();
     expect(memory.tables.lead_simulations).toEqual([]);
     expect(memory.tables.lead_simulation_expenses).toEqual([]);
-    expect(memory.tables.deals[0]).toMatchObject({
-      value: 0,
-      currency: 'BRL',
+    expect(memory.tables.deals).toEqual([]);
+  });
+
+  it('does not change an open card when storing expenses fails', async () => {
+    memory.flags.failExpenses = true;
+    memory.tables.contacts.push({
+      id: 'contact-old',
+      account_id: 'acc-1',
+      phone: '5511987654321',
+      phone_normalized: '5511987654321',
+      name: 'Antigo',
     });
-    expect(memory.tables.deals[0].notes).toBeUndefined();
+    memory.tables.pipelines.push({
+      id: 'pipe-1',
+      account_id: 'acc-1',
+      name: 'Leads do site',
+    });
+    memory.tables.lead_settings.push({
+      account_id: 'acc-1',
+      pipeline_id: 'pipe-1',
+    });
+    memory.tables.pipeline_stages.push({
+      id: 'stage-novo',
+      pipeline_id: 'pipe-1',
+      name: 'Novo',
+      position: 0,
+    });
+    memory.tables.deals.push({
+      id: 'deal-open',
+      account_id: 'acc-1',
+      contact_id: 'contact-old',
+      pipeline_id: 'pipe-1',
+      stage_id: 'stage-novo',
+      title: 'Antiga',
+      value: 500,
+      currency: 'BRL',
+      notes: 'Ligar amanhã',
+      status: 'open',
+      created_at: '2026-06-01T00:00:00.000Z',
+    });
+
+    const res = await POST(post(validBody()));
+
+    expect(res.status).toBe(500);
+    expect(memory.tables.lead_simulations).toEqual([]);
+    expect(memory.tables.deals).toEqual([
+      expect.objectContaining({
+        id: 'deal-open',
+        title: 'Antiga',
+        value: 500,
+        currency: 'BRL',
+        notes: 'Ligar amanhã',
+        status: 'open',
+      }),
+    ]);
+  });
+
+  it('does not leave a card when every simulation code collides', async () => {
+    memory.tables.lead_simulations.push({
+      id: 'sim-old',
+      account_id: 'acc-1',
+      code: 'FD-7K2Q',
+    });
+    const spy = vi
+      .spyOn(simulationCode, 'simulationCode')
+      .mockReturnValue('FD-7K2Q');
+
+    const res = await POST(post(validBody()));
+    spy.mockRestore();
+
+    expect(res.status).toBe(500);
+    expect(memory.attempts).toHaveLength(8);
+    expect(memory.tables.deals).toEqual([]);
+    expect(memory.tables.lead_simulations).toEqual([
+      expect.objectContaining({ id: 'sim-old', code: 'FD-7K2Q' }),
+    ]);
   });
 
   it('recreates stage Novo when the site funnel has no stages', async () => {
@@ -1075,6 +1189,8 @@ describe('POST /api/v1/leads/simulations', () => {
     expect(res.status).toBe(201);
     expect(json.data.code).toBe('FD-8M3R');
     expect(memory.attempts).toEqual(['FD-7K2Q', 'FD-8M3R']);
+    expect(memory.tables.deals).toHaveLength(1);
+    expect(memory.tables.lead_simulations).toHaveLength(2);
   });
 
   it('keeps a code that another account already uses', async () => {
