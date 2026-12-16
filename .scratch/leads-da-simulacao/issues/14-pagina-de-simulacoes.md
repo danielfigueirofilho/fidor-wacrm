@@ -10,15 +10,15 @@ Da tela original do wacrm, só entra a linha nova no menu (`sidebar.tsx`), com d
 
 **Blocked by:** nenhum.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Item "Simulações" no menu, para todos os papéis que veem contatos. O Visualizador vê a lista e não edita nada.
-- [ ] Lista com as colunas acima, a mais recente primeiro, paginada. Contato com link para `/contacts?contact={id}`.
-- [ ] Total em R$ (sempre BRL), soma das despesas da simulação.
-- [ ] A busca por código, nome do contato ou empresa funciona com e sem acento e sem diferenciar maiúsculas.
-- [ ] Os filtros por período e por origem combinam com a busca e com a ordenação.
-- [ ] A ordenação funciona em todas as colunas, nos dois sentidos, e se mantém ao trocar de página.
-- [ ] Simulação de outra conta nunca aparece (RLS). Teste cobre isso.
-- [ ] A migração aplica do zero (`supabase db reset`) e não muda nada das tabelas do wacrm original.
-- [ ] Textos em pt, en, es e ko. Estado vazio ("Nenhuma simulação ainda") e sem resultado na busca.
-- [ ] Testes cobrem a consulta (busca, filtros, ordenação, paginação) e a tela.
+- [x] Item "Simulações" no menu, para todos os papéis que veem contatos. O Visualizador vê a lista e não edita nada.
+- [x] Lista com as colunas acima, a mais recente primeiro, paginada. Contato com link para `/contacts?contact={id}`.
+- [x] Total em R$ (sempre BRL), soma das despesas da simulação.
+- [x] A busca por código, nome do contato ou empresa funciona com e sem acento e sem diferenciar maiúsculas.
+- [x] Os filtros por período e por origem combinam com a busca e com a ordenação.
+- [x] A ordenação funciona em todas as colunas, nos dois sentidos, e se mantém ao trocar de página.
+- [x] Simulação de outra conta nunca aparece (RLS). Teste cobre isso.
+- [x] A migração aplica do zero (`supabase db reset`) e não muda nada das tabelas do wacrm original.
+- [x] Textos em pt, en, es e ko. Estado vazio ("Nenhuma simulação ainda") e sem resultado na busca.
+- [x] Testes cobrem a consulta (busca, filtros, ordenação, paginação) e a tela.

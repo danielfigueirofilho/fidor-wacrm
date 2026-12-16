@@ -237,6 +237,30 @@ BEGIN
     RAISE EXCEPTION 'normalize_storage_media_urls triggers are missing — migration 069 did not apply';
   END IF;
 
+  IF to_regclass('public.lead_simulation_summaries') IS NULL THEN
+    RAISE EXCEPTION 'public.lead_simulation_summaries is missing — migration 073 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'lead_simulation_summaries'
+      AND c.relkind = 'v'
+      AND (
+        'security_invoker=true' = ANY (c.reloptions)
+        OR 'security_invoker=on' = ANY (c.reloptions)
+      )
+  ) THEN
+    RAISE EXCEPTION 'lead_simulation_summaries is not security_invoker — migration 073 did not apply';
+  END IF;
+  IF has_table_privilege('anon', 'public.lead_simulation_summaries', 'SELECT') THEN
+    RAISE EXCEPTION 'anon can select lead_simulation_summaries — migration 073 grants are wrong';
+  END IF;
+  IF NOT has_table_privilege('authenticated', 'public.lead_simulation_summaries', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated cannot select lead_simulation_summaries — migration 073 grants are wrong';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

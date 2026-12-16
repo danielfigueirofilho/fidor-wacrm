@@ -23,6 +23,7 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
+    "simulations": "Simulations",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -48,6 +49,7 @@
     "inbox": "Inbox",
     "notifications": "Notifications",
     "contacts": "Contacts",
+    "simulations": "Simulations",
     "pipelines": "Pipelines",
     "broadcasts": "Broadcasts",
     "automations": "Automations",
@@ -3068,5 +3070,33 @@
     "total": "Total",
     "viewContact": "View contact",
     "codeNotFound": "No simulation found for {code}."
+  },
+  "SimulationList": {
+    "title": "Simulations",
+    "subtitle": "{count, plural, one {# simulation} other {# simulations}}",
+    "searchPlaceholder": "Code, contact name or company",
+    "periodFrom": "From",
+    "periodTo": "To",
+    "originPlaceholder": "Campaign or UTM",
+    "clearFilters": "Clear filters",
+    "columns": {
+      "code": "Code",
+      "submittedAt": "Submitted",
+      "contact": "Contact",
+      "company": "Company",
+      "total": "Total",
+      "expenses": "Expenses",
+      "origin": "Origin"
+    },
+    "empty": "No simulations yet",
+    "noResults": "No simulations match this search",
+    "loading": "Loading simulations",
+    "loadFailed": "Could not load simulations",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pageCount": "Page {page} of {total}",
+    "showing": "Showing {start}–{end} of {total}",
+    "openSimulation": "Open simulation {code}",
+    "openContact": "Open contact {name}"
   }
 }

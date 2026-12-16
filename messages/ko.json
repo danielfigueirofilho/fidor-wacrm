@@ -23,6 +23,7 @@
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
+    "simulations": "시뮬레이션",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
@@ -48,6 +49,7 @@
     "inbox": "인박스",
     "notifications": "알림",
     "contacts": "연락처",
+    "simulations": "시뮬레이션",
     "pipelines": "파이프라인",
     "broadcasts": "브로드캐스트",
     "automations": "자동화",
@@ -3068,5 +3070,33 @@
     "total": "합계",
     "viewContact": "연락처 보기",
     "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다."
+  },
+  "SimulationList": {
+    "title": "시뮬레이션",
+    "subtitle": "{count, plural, one {시뮬레이션 #건} other {시뮬레이션 #건}}",
+    "searchPlaceholder": "코드, 연락처 이름 또는 회사",
+    "periodFrom": "시작",
+    "periodTo": "끝",
+    "originPlaceholder": "캠페인 또는 UTM",
+    "clearFilters": "필터 지우기",
+    "columns": {
+      "code": "코드",
+      "submittedAt": "제출",
+      "contact": "연락처",
+      "company": "회사",
+      "total": "합계",
+      "expenses": "지출",
+      "origin": "유입"
+    },
+    "empty": "아직 시뮬레이션이 없습니다",
+    "noResults": "검색과 일치하는 시뮬레이션이 없습니다",
+    "loading": "시뮬레이션을 불러오는 중",
+    "loadFailed": "시뮬레이션을 불러오지 못했습니다",
+    "previousPage": "이전 페이지",
+    "nextPage": "다음 페이지",
+    "pageCount": "{page} / {total}페이지",
+    "showing": "{total}건 중 {start}–{end}",
+    "openSimulation": "시뮬레이션 {code} 열기",
+    "openContact": "연락처 {name} 열기"
   }
 }

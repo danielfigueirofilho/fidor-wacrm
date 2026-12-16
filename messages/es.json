@@ -23,6 +23,7 @@
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
+    "simulations": "Simulaciones",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
@@ -48,6 +49,7 @@
     "inbox": "Bandeja de entrada",
     "notifications": "Notificaciones",
     "contacts": "Contactos",
+    "simulations": "Simulaciones",
     "pipelines": "Pipelines",
     "broadcasts": "Difusiones",
     "automations": "Automatizaciones",
@@ -3068,5 +3070,33 @@
     "total": "Total",
     "viewContact": "Ver el contacto",
     "codeNotFound": "Ninguna simulación con el código {code}."
+  },
+  "SimulationList": {
+    "title": "Simulaciones",
+    "subtitle": "{count, plural, one {# simulación} other {# simulaciones}}",
+    "searchPlaceholder": "Código, nombre del contacto o empresa",
+    "periodFrom": "Desde",
+    "periodTo": "Hasta",
+    "originPlaceholder": "Campaña o UTM",
+    "clearFilters": "Limpiar filtros",
+    "columns": {
+      "code": "Código",
+      "submittedAt": "Envío",
+      "contact": "Contacto",
+      "company": "Empresa",
+      "total": "Total",
+      "expenses": "Gastos",
+      "origin": "Origen"
+    },
+    "empty": "Aún no hay simulaciones",
+    "noResults": "Ninguna simulación coincide con la búsqueda",
+    "loading": "Cargando simulaciones",
+    "loadFailed": "No se pudieron cargar las simulaciones",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "pageCount": "Página {page} de {total}",
+    "showing": "Mostrando {start}–{end} de {total}",
+    "openSimulation": "Abrir simulación {code}",
+    "openContact": "Abrir contacto {name}"
   }
 }
