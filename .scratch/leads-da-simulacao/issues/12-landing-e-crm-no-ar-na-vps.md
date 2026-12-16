@@ -29,10 +29,10 @@ Proposta, a mesma divisão do QA local (CRM na 3000, landing na 3001):
 
 | App | Escuta | Por quê |
 |---|---|---|
-| CRM | `127.0.0.1:3000` | Padrão do `next start`. Não aparece no compose do lia-fig. |
-| Landing | `127.0.0.1:3001` | Os dois apps nascem na 3000. A landing precisa da outra porta. Também não aparece no compose. |
+| CRM | `127.0.0.1:3000` | Na VPS, sem Docker: `next start -H 127.0.0.1 -p 3000`. O `next start` sozinho escuta em `0.0.0.0`, não no loopback. Em Docker, publique `127.0.0.1:3000:3000`. O script `start` do `package.json` não muda: dentro do contêiner o processo precisa de `0.0.0.0` para o mapeamento de porta (`docs/docker.md`). |
+| Landing | `127.0.0.1:3001` | `next start -H 127.0.0.1 -p 3001`, ou `127.0.0.1:3001:3001` no Docker. Sem `-p`, os dois apps nasceriam na 3000. Também não aparece no compose do lia-fig. |
 
-As duas ficam só no loopback, como o `127.0.0.1:8080` do lia-fig. Quem abre a internet é o nginx do host, com TLS. A equipe confirma na VPS que nenhum outro processo já ocupa 3000 ou 3001: este arquivo não lista o resto da máquina.
+As duas ficam só no loopback, como o `127.0.0.1:8080` do lia-fig. Sem `-H 127.0.0.1`, ou com a porta publicada em `0.0.0.0`, quem chama a 3001 direto manda um `X-Real-IP` inventado e contorna o limite por IP, e o CRM fica acessível sem TLS. O `-H` (ou o firewall liberando 3000 e 3001 só para o proxy) fecha isso. Quem abre a internet é o nginx do host, com TLS. A equipe confirma na VPS que nenhum outro processo já ocupa 3000 ou 3001: este arquivo não lista o resto da máquina.
 
 ### 2. Variáveis de ambiente
 
@@ -106,6 +106,8 @@ server { server_name crm.fidor.com.br; ... location / { proxy_pass http://127.0.
 ```
 
 O bloco do `fidor.hpw.app` para o `127.0.0.1:8080` continua como está.
+
+Na VPS, sem Docker, suba com `next start -H 127.0.0.1 -p 3000` (CRM) e `next start -H 127.0.0.1 -p 3001` (landing). Em Docker, publique `127.0.0.1:3000:3000` e `127.0.0.1:3001:3001`. O processo dentro do contêiner continua em `0.0.0.0`; o script `start` do `package.json` não ganha `-H`, porque o deploy descrito em `docs/docker.md` precisa escutar em todas as interfaces do contêiner. Não deixe 3000 nem 3001 abertas em `0.0.0.0`.
 
 No `location` da landing, o limite por IP usa o endereço de quem conectou no nginx. O primeiro valor de `X-Forwarded-For` o cliente inventa; com `proxy_add_x_forwarded_for` o nginx só acrescenta o endereço real no fim. A landing lê `X-Real-IP` quando o proxy o sobrescreve, e sem esse cabeçalho usa o último salto de `X-Forwarded-For` (`src/lib/ip-rate-limit.ts`).
 
