@@ -3069,7 +3069,8 @@
     "backToSimulations": "시뮬레이션 목록으로",
     "total": "합계",
     "viewContact": "연락처 보기",
-    "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다."
+    "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다.",
+    "contactColumn": "시뮬레이션"
   },
   "SimulationList": {
     "title": "시뮬레이션",

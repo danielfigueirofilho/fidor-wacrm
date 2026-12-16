@@ -3069,7 +3069,8 @@
     "backToSimulations": "Volver a las simulaciones",
     "total": "Total",
     "viewContact": "Ver el contacto",
-    "codeNotFound": "Ninguna simulación con el código {code}."
+    "codeNotFound": "Ninguna simulación con el código {code}.",
+    "contactColumn": "Simulación"
   },
   "SimulationList": {
     "title": "Simulaciones",
