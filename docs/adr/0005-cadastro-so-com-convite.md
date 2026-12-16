@@ -6,7 +6,7 @@ Qualquer pessoa abria `/signup` e criava uma conta vazia, como dona. O cadastro 
 
 A migração 077 cria o gatilho `signup_requires_invite`, BEFORE INSERT em `auth.users`. Se já existe algum perfil, o cadastro só segue quando `raw_user_meta_data.invite_token` é o texto de um convite que existe, não foi aceito e não venceu. O banco compara o SHA-256 em hexadecimal com `account_invitations.token_hash`, o mesmo digest de `hashInviteToken`. A checagem não grava `accepted_at`. Quem consome o convite continua sendo `redeem_invitation`, em `/join/{token}`.
 
-O gatilho tira `invite_token` da linha antes de gravar, para o texto do convite não ficar em `auth.users`. `handle_new_user` (migração 017) engole qualquer erro e devolve `NEW`. A recusa não está lá dentro: um BEFORE INSERT que levanta exceção desfaz o INSERT, e a função antiga não chega a rodar.
+O gatilho tira `invite_token` da linha antes de gravar, para o texto do convite não ficar em `auth.users`. A migração 078 repete essa limpeza em todo `UPDATE` de `auth.users` (o GoTrue regrava o metadata no login e na confirmação do e-mail) e apaga a chave de quem já tinha ficado com ela; esse segundo gatilho não valida o convite. `handle_new_user` (migração 017) engole qualquer erro e devolve `NEW`. A recusa não está lá dentro: um BEFORE INSERT que levanta exceção desfaz o INSERT, e a função antiga não chega a rodar.
 
 Num banco sem nenhum perfil, o primeiro cadastro passa sem convite, para existir um dono. A exceção olha perfis, não usuários.
 

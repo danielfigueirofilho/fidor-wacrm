@@ -2331,7 +2331,8 @@
     "submit": "Crear cuenta",
     "haveAccount": "¿Ya tienes una cuenta?",
     "signIn": "Iniciar sesión",
-    "inviteOnly": "El registro es solo por invitación. Pide un enlace al administrador de tu cuenta."
+    "inviteOnly": "El registro es solo por invitación. Pide un enlace al administrador de tu cuenta.",
+    "inviteNoLongerValid": "Esta invitación ya no vale. Pide un enlace nuevo al administrador de tu cuenta."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Revisa tu correo",

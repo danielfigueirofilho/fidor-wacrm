@@ -2331,7 +2331,8 @@
     "submit": "Criar conta",
     "haveAccount": "Já tem uma conta?",
     "signIn": "Entrar",
-    "inviteOnly": "O cadastro é só por convite. Peça um link ao administrador da sua conta."
+    "inviteOnly": "O cadastro é só por convite. Peça um link ao administrador da sua conta.",
+    "inviteNoLongerValid": "Este convite não vale mais. Peça um novo link ao administrador da sua conta."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",

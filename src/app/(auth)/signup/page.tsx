@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { SignupBlocked, signupView } from "@/components/auth/signup-blocked";
+import { SignupSubmitError } from "@/components/auth/signup-submit-error";
 import { toPeekResult, type PeekResult } from "@/lib/auth/peek-result";
 import { signupUserMetadata } from "@/lib/auth/signup-metadata";
 import { createClient } from "@/lib/supabase/client";
@@ -203,11 +204,7 @@ function SignupPageInner() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="flex flex-col gap-4">
-            {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
-              </div>
-            )}
+            {error && <SignupSubmitError message={error} />}
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="fullName" className="text-muted-foreground">

@@ -1,4 +1,5 @@
--- Cadastro só entra com convite válido (migração 077). Desfaz tudo.
+-- Cadastro só entra com convite válido (migração 077). A 078 também
+-- tira invite_token de um UPDATE que regrava o metadata. Desfaz tudo.
 -- Roda depois das migrações, como postgres:
 --   docker exec -i supabase_db_wacrm psql -U postgres -d postgres -v ON_ERROR_STOP=1 < supabase/ci/signup-invite-check.sql
 --
@@ -126,6 +127,42 @@ BEGIN
       AND NOT (raw_user_meta_data ? 'invite_token')
   ) THEN
     RAISE EXCEPTION 'signup metadata lost the name or kept the invitation token';
+  END IF;
+
+  -- GoTrue rewrites raw_user_meta_data on the login that follows signup
+  -- (and again when the email is confirmed). The token must not stick,
+  -- and a token that would not pass the INSERT check must not abort
+  -- the update.
+  UPDATE auth.users
+  SET raw_user_meta_data = jsonb_build_object(
+    'invite_token', 'invite-token-abc',
+    'full_name', 'Convidada'
+  )
+  WHERE id = v_ok;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM auth.users
+    WHERE id = v_ok
+      AND raw_user_meta_data->>'full_name' = 'Convidada'
+      AND NOT (raw_user_meta_data ? 'invite_token')
+  ) THEN
+    RAISE EXCEPTION 'update rewrote the invitation token into the user';
+  END IF;
+
+  UPDATE auth.users
+  SET raw_user_meta_data = jsonb_build_object(
+    'invite_token', 'not-a-real-token',
+    'full_name', 'Convidada'
+  )
+  WHERE id = v_ok;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM auth.users
+    WHERE id = v_ok
+      AND raw_user_meta_data->>'full_name' = 'Convidada'
+      AND NOT (raw_user_meta_data ? 'invite_token')
+  ) THEN
+    RAISE EXCEPTION 'update kept the invitation token or refused a stale one';
   END IF;
 
   SELECT accepted_at, accepted_by_user_id
