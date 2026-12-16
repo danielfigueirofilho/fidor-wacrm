@@ -302,6 +302,7 @@ describe('ContactSimulationsPanel', () => {
     expect(simulationDialogClassName).toContain('sm:max-w-5xl');
     expect(simulationDialogClassName).toContain('max-sm:h-dvh!');
     expect(simulationDialogClassName).toContain('max-sm:overflow-y-auto!');
+    expect(simulationDialogClassName).toContain('max-sm:overflow-x-hidden!');
 
     const expanded = renderExpanded(
       'en',
@@ -331,7 +332,12 @@ describe('ContactSimulationsPanel', () => {
       })
     );
 
-    expect(expanded).not.toContain('min-w-[36rem]');
+    expect(expanded).toContain(
+      'flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between'
+    );
+    expect(expanded).toContain('min-w-0 overflow-x-auto sm:overflow-x-visible');
+    expect(expanded).toContain('max-sm:min-w-[36rem]');
+    expect(expanded).not.toContain('min-w-[36rem] text-left');
     expect(expanded).toMatch(/<a[^>]*href="\/leads\/FD-7K2Q"[^>]*>/);
     expect(expanded).toContain('Open simulation page');
     expect(expanded.indexOf('FD-7K2Q')).toBeLessThan(

@@ -53,7 +53,7 @@ export function ContactSimulationsPanel({
 }
 
 export const simulationDialogClassName =
-  'max-sm:top-0! max-sm:left-0! max-sm:h-dvh! max-sm:max-h-none! max-sm:w-full! max-sm:max-w-none! max-sm:translate-none! max-sm:overflow-y-auto! max-sm:rounded-none! sm:max-h-[90vh] sm:max-w-5xl sm:overflow-y-auto';
+  'max-sm:top-0! max-sm:left-0! max-sm:h-dvh! max-sm:max-h-none! max-sm:w-full! max-sm:max-w-none! max-sm:translate-none! max-sm:overflow-x-hidden! max-sm:overflow-y-auto! max-sm:rounded-none! sm:max-h-[90vh] sm:max-w-5xl sm:overflow-y-auto';
 
 export function SimulationExpanded({
   simulation,
@@ -105,7 +105,7 @@ export function SimulationCard({
           aria-label={t('openSimulation', { code: simulation.code })}
           className="focus-visible:ring-ring absolute inset-0 z-10 rounded-lg focus-visible:ring-2"
         />
-        <DialogContent className={simulationDialogClassName}>
+        <DialogContent forceOverlay className={simulationDialogClassName}>
           <DialogHeader>
             <DialogTitle className="sr-only">
               {t('openSimulation', { code: simulation.code })}
@@ -143,7 +143,13 @@ export function SimulationDetails({
   const t = useTranslations('LeadSimulations');
   return (
     <>
-      <div className="flex items-baseline justify-between gap-2">
+      <div
+        className={
+          expanded
+            ? 'flex min-w-0 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2'
+            : 'flex items-baseline justify-between gap-2'
+        }
+      >
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p className="text-foreground font-mono text-sm font-medium">
@@ -182,13 +188,15 @@ export function SimulationDetails({
       {expenses.length > 0 && (
         <div
           className={
-            expanded ? 'mt-2 sm:overflow-x-visible' : 'mt-2 overflow-x-auto'
+            expanded
+              ? 'mt-2 min-w-0 overflow-x-auto sm:overflow-x-visible'
+              : 'mt-2 overflow-x-auto'
           }
         >
           <table
             className={
               expanded
-                ? 'w-full text-left text-sm'
+                ? 'w-full text-left text-sm max-sm:min-w-[36rem] sm:min-w-0'
                 : 'w-full min-w-[36rem] text-left text-xs'
             }
           >
