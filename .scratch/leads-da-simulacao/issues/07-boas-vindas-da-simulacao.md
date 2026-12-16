@@ -8,7 +8,7 @@ Spec: `../spec.md`
 
 **Status:** ready-for-human
 
-- [ ] Rascunho do texto gravado neste arquivo e aprovado pelo Daniel.
+- [x] Rascunho do texto gravado neste arquivo e aprovado pelo Daniel.
 - [ ] Automação: gatilho por palavra-chave, contém `simula`, sem diferenciar maiúsculas. Condição: contato **sem** a etiqueta `boas-vindas-simulacao`. Ações: enviar o texto aprovado e aplicar a etiqueta.
 - [ ] Teste manual: mensagem com "simulação" ou "simulacao" recebe a resposta. A segunda mensagem não recebe. Mensagem sem "simula" não recebe.
 - [ ] Chave de API com escopo `leads:write` criada na conta da Fidor e guardada para a variável de ambiente da landing (depende do ticket 01 estar no ar).
@@ -44,3 +44,9 @@ Teste manual, com a automação ativa, de um WhatsApp de verdade:
 A chave de API `leads:write` continua no critério do ticket e não faz parte deste rascunho.
 
 Configuração da conta (decisão D5, 15/12/2026): antes de começar a receber leads, troque a moeda da conta da Fidor para BRL em Configurações. Contas novas nascem em USD, e os cards do funil "Leads do site" mostram a moeda da conta. O painel "Simulações" já mostra sempre R$.
+
+**Texto aprovado (decisão D6, 15/12/2026), substitui o rascunho acima** na etapa "Enviar mensagem":
+
+> Olá! Nossa equipe já está analisando sua simulação e em breve entra em contato com você.
+
+Sem o nome do lead: a automação só interpola `message.text` e `vars.*` (`src/lib/automations/engine.ts`), e o Daniel escolheu ficar sem nome por enquanto. A configuração na tela, o teste manual e a chave `leads:write` continuam com o Daniel.
