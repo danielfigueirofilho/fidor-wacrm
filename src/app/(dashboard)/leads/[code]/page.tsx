@@ -1,8 +1,7 @@
-import { redirect } from 'next/navigation';
-
 import { getCurrentAccount } from '@/lib/auth/account';
 import { MissingSimulationCode } from '@/components/leads/missing-simulation-code';
-import { findSimulationContactId } from '@/lib/leads/contact-simulations';
+import { SimulationPage } from '@/components/leads/simulation-page';
+import { loadSimulationByCode } from '@/lib/leads/contact-simulations';
 
 export default async function LeadCodePage({
   params,
@@ -11,9 +10,9 @@ export default async function LeadCodePage({
 }) {
   const { code } = await params;
   const { supabase, accountId } = await getCurrentAccount();
-  const contactId = await findSimulationContactId(supabase, accountId, code);
-  if (contactId) {
-    redirect(`/contacts?contact=${encodeURIComponent(contactId)}`);
-  }
-  return <MissingSimulationCode code={code} />;
+  const found = await loadSimulationByCode(supabase, accountId, code);
+  if (!found) return <MissingSimulationCode code={code} />;
+  return (
+    <SimulationPage simulation={found.simulation} contactId={found.contactId} />
+  );
 }

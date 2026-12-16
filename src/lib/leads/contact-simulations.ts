@@ -159,6 +159,27 @@ export async function loadConversationSimulations(
   }));
 }
 
+/** One simulation in this account, or null when the code is missing or belongs elsewhere. */
+export async function loadSimulationByCode(
+  db: SupabaseClient,
+  accountId: string,
+  code: string
+): Promise<{ simulation: ContactSimulation; contactId: string } | null> {
+  const normalized = code.trim().toUpperCase();
+  const { data, error } = await db
+    .from('lead_simulations')
+    .select(`${SIMULATION_COLUMNS}, contact_id`)
+    .eq('account_id', accountId)
+    .eq('code', normalized);
+  if (error || !data) return null;
+  const row = (data as unknown as SimulationRowWithContact[])[0];
+  if (!row) return null;
+  const simulations = await withExpenses(db, [row]);
+  const simulation = simulations?.[0];
+  if (!simulation) return null;
+  return { simulation, contactId: row.contact_id };
+}
+
 /** Contact that owns this code in the given account, or null. */
 export async function findSimulationContactId(
   db: SupabaseClient,

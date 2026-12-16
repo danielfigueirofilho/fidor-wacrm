@@ -3064,6 +3064,9 @@
     "codeHint": "Open it at <nowrap>/leads/{code}</nowrap>",
     "openSimulation": "Open simulation {code}",
     "openSimulationPage": "Open simulation page",
+    "backToSimulations": "Back to simulations",
+    "total": "Total",
+    "viewContact": "View contact",
     "codeNotFound": "No simulation found for {code}."
   }
 }

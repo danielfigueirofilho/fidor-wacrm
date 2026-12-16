@@ -57,13 +57,20 @@ export const simulationDialogClassName =
 
 export function SimulationExpanded({
   simulation,
+  includeTime = false,
 }: {
   simulation: ContactSimulation;
+  includeTime?: boolean;
 }) {
   const format = useFormatter();
   const locale = useLocale();
   const { dateLabel, expenses } = simulationPresentation(simulation, (date) =>
-    format.dateTime(date, { dateStyle: 'medium' })
+    format.dateTime(
+      date,
+      includeTime
+        ? { dateStyle: 'medium', timeStyle: 'short' }
+        : { dateStyle: 'medium' }
+    )
   );
 
   return (

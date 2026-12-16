@@ -3064,6 +3064,9 @@
     "codeHint": "<nowrap>/leads/{code}</nowrap> 주소로 여세요",
     "openSimulation": "{code} 시뮬레이션 열기",
     "openSimulationPage": "시뮬레이션 페이지 열기",
+    "backToSimulations": "시뮬레이션 목록으로",
+    "total": "합계",
+    "viewContact": "연락처 보기",
     "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다."
   }
 }
