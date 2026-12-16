@@ -1,8 +1,22 @@
 BEGIN;
 
 INSERT INTO auth.users (id, email) VALUES
-  ('a0000000-0000-4000-8000-000000000001', 'owner-a@ci.test'),
-  ('b0000000-0000-4000-8000-000000000002', 'owner-b@ci.test');
+  ('a0000000-0000-4000-8000-000000000001', 'owner-a@ci.test');
+
+-- 077 refuses a second signup unless the metadata carries a live
+-- invite. The invite is not redeemed, so this user still gets an
+-- account of their own from handle_new_user.
+INSERT INTO account_invitations (account_id, token_hash, role, expires_at)
+SELECT account_id,
+       encode(extensions.digest('ci-tenant-write-b', 'sha256'), 'hex'),
+       'agent',
+       NOW() + INTERVAL '1 day'
+FROM profiles
+WHERE user_id = 'a0000000-0000-4000-8000-000000000001';
+
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  ('b0000000-0000-4000-8000-000000000002', 'owner-b@ci.test',
+   '{"invite_token":"ci-tenant-write-b"}'::jsonb);
 
 DO $$
 DECLARE

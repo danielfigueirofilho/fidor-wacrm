@@ -15,11 +15,11 @@ Migração nova, com o próximo número livre depois das que estiverem no `dev`.
 
 **Blocked by:** nenhum.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `signUp` sem token, com token inexistente, já aceito ou vencido: recusado, nenhum usuário criado. Teste de banco (no script de `supabase/ci/`).
-- [ ] `signUp` com token válido: usuário criado, e o resgate em `/join/{token}` funciona como hoje.
-- [ ] Banco sem nenhum perfil: o primeiro cadastro passa sem convite.
-- [ ] `/signup` sem convite mostra o aviso e o link de login; a tela de login não mostra "Criar conta" sem convite. Testes de componente.
-- [ ] A migração aplica do zero, e os scripts de `supabase/ci/` passam.
-- [ ] ADR 0005 escrito.
+- [x] `signUp` sem token, com token inexistente, já aceito ou vencido: recusado, nenhum usuário criado. Teste de banco (no script de `supabase/ci/`).
+- [x] `signUp` com token válido: usuário criado, e o resgate em `/join/{token}` funciona como hoje.
+- [x] Banco sem nenhum perfil: o primeiro cadastro passa sem convite.
+- [x] `/signup` sem convite mostra o aviso e o link de login; a tela de login não mostra "Criar conta" sem convite. Testes de componente.
+- [x] A migração aplica do zero, e os scripts de `supabase/ci/` passam.
+- [x] ADR 0005 escrito.

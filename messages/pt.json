@@ -2330,7 +2330,8 @@
     "creating": "Criando conta...",
     "submit": "Criar conta",
     "haveAccount": "Já tem uma conta?",
-    "signIn": "Entrar"
+    "signIn": "Entrar",
+    "inviteOnly": "O cadastro é só por convite. Peça um link ao administrador da sua conta."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Verifique seu e-mail",

@@ -2330,7 +2330,8 @@
     "creating": "Creating account...",
     "submit": "Create account",
     "haveAccount": "Already have an account?",
-    "signIn": "Sign in"
+    "signIn": "Sign in",
+    "inviteOnly": "Sign-up is by invitation only. Ask your account administrator for a link."
   },
   "ForgotPasswordPage": {
     "checkEmailTitle": "Check your email",

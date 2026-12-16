@@ -1,9 +1,12 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { SignupBlocked, signupView } from "@/components/auth/signup-blocked";
+import { toPeekResult, type PeekResult } from "@/lib/auth/peek-result";
+import { signupUserMetadata } from "@/lib/auth/signup-metadata";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +40,44 @@ function SignupPageInner() {
   // redeem step instead of being dropped on /dashboard.
   const inviteToken = searchParams.get("invite");
   const t = useTranslations("SignupPage");
+  // Kept beside the token it belongs to, so a new link does not
+  // briefly render the previous invite's result.
+  const [loadedPeek, setLoadedPeek] = useState<{
+    token: string;
+    result: PeekResult;
+  } | null>(null);
+  const peek =
+    inviteToken && loadedPeek?.token === inviteToken
+      ? loadedPeek.result
+      : null;
+
+  useEffect(() => {
+    if (!inviteToken) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/invitations/${encodeURIComponent(inviteToken)}/peek`,
+          { cache: "no-store" },
+        );
+        const body = toPeekResult(
+          res.status,
+          await res.json().catch(() => null),
+        );
+        if (!cancelled) setLoadedPeek({ token: inviteToken, result: body });
+      } catch {
+        if (!cancelled) {
+          setLoadedPeek({
+            token: inviteToken,
+            result: { ok: false, reason: "server_error" },
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteToken]);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -82,9 +123,7 @@ function SignupPageInner() {
       email,
       password,
       options: {
-        data: {
-          full_name: fullName,
-        },
+        data: signupUserMetadata(fullName, inviteToken ?? ""),
         emailRedirectTo,
       },
     });
@@ -98,6 +137,10 @@ function SignupPageInner() {
     setSuccess(true);
     setLoading(false);
   };
+
+  if (!inviteToken || signupView(inviteToken, peek) !== "form") {
+    return <SignupBlocked inviteToken={inviteToken} peek={peek} />;
+  }
 
   if (success) {
     return (

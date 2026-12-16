@@ -5,8 +5,21 @@
 BEGIN;
 
 INSERT INTO auth.users (id, email) VALUES
-  ('14000000-0000-4000-8000-000000000001', 'sim-a@ci.test'),
-  ('14000000-0000-4000-8000-000000000002', 'sim-b@ci.test');
+  ('14000000-0000-4000-8000-000000000001', 'sim-a@ci.test');
+
+-- 077: the second signup needs a live invite, and still owns a
+-- separate account because the invite is not redeemed.
+INSERT INTO account_invitations (account_id, token_hash, role, expires_at)
+SELECT account_id,
+       encode(extensions.digest('ci-sim-summaries-b', 'sha256'), 'hex'),
+       'agent',
+       NOW() + INTERVAL '1 day'
+FROM profiles
+WHERE user_id = '14000000-0000-4000-8000-000000000001';
+
+INSERT INTO auth.users (id, email, raw_user_meta_data) VALUES
+  ('14000000-0000-4000-8000-000000000002', 'sim-b@ci.test',
+   '{"invite_token":"ci-sim-summaries-b"}'::jsonb);
 
 DO $$
 DECLARE
