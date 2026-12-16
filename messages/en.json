@@ -3061,7 +3061,9 @@
     "page": "Page",
     "originMissing": "Not provided",
     "anotherContact": "Belongs to another contact",
-    "codeHint": "Open it at /leads/{code}",
+    "codeHint": "Open it at <nowrap>/leads/{code}</nowrap>",
+    "openSimulation": "Open simulation {code}",
+    "openSimulationPage": "Open simulation page",
     "codeNotFound": "No simulation found for {code}."
   }
 }

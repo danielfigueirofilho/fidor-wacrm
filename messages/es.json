@@ -3061,7 +3061,9 @@
     "page": "Página",
     "originMissing": "No informado",
     "anotherContact": "Pertenece a otro contacto",
-    "codeHint": "Ábrala en la dirección /leads/{code}",
+    "codeHint": "Ábrala en la dirección <nowrap>/leads/{code}</nowrap>",
+    "openSimulation": "Abrir la simulación {code}",
+    "openSimulationPage": "Abrir la página de la simulación",
     "codeNotFound": "Ninguna simulación con el código {code}."
   }
 }

@@ -7,7 +7,11 @@ import ko from '../../../messages/ko.json';
 import pt from '../../../messages/pt.json';
 
 import type { ContactSimulation } from '@/lib/leads/contact-simulations';
-import { ContactSimulationsPanel } from './contact-simulations-panel';
+import {
+  ContactSimulationsPanel,
+  SimulationExpanded,
+  simulationDialogClassName,
+} from './contact-simulations-panel';
 
 function render(
   simulations: readonly ContactSimulation[],
@@ -76,8 +80,12 @@ describe('ContactSimulationsPanel', () => {
     expect(html).toContain('Simulations');
     expect(html.indexOf('FD-NEW2')).toBeGreaterThanOrEqual(0);
     expect(html.indexOf('FD-NEW2')).toBeLessThan(html.indexOf('FD-OLD1'));
-    expect(html).toContain('Open it at /leads/FD-NEW2');
-    expect(html).toContain('Open it at /leads/FD-OLD1');
+    expect(html).toContain(
+      'Open it at <span class="whitespace-nowrap">/leads/FD-NEW2</span>'
+    );
+    expect(html).toContain(
+      'Open it at <span class="whitespace-nowrap">/leads/FD-OLD1</span>'
+    );
     expect(html).toContain('Jun 15, 2026');
     expect(html).toContain('Jan 2, 2026');
   });
@@ -194,7 +202,10 @@ describe('ContactSimulationsPanel', () => {
       pt
     );
     expect(html).toContain('Simulações');
-    expect(html).toContain('Abra pelo endereço /leads/FD-7K2Q');
+    expect(html).toContain(
+      'Abra pelo endereço <span class="whitespace-nowrap">/leads/FD-7K2Q</span>'
+    );
+    expect(html).toContain('Abrir a simulação FD-7K2Q');
     expect(html).toContain('Como o lead digitou');
     expect(html).toContain('Tipo');
     expect(html).toContain('Fornecedor');
@@ -236,8 +247,11 @@ describe('ContactSimulationsPanel', () => {
 
     expect(html).toContain('FD-7K2Q');
     expect(html).toContain('google');
-    expect(html).not.toMatch(/<(input|textarea|select|button)\b/);
+    expect(html).toContain('Open simulation FD-7K2Q');
+    expect(html).toMatch(/<button\b/);
+    expect(html).not.toMatch(/<(input|textarea|select)\b/);
     expect(html).not.toContain('contenteditable');
+    expect(html).not.toContain('data-slot="dialog-content"');
   });
 
   it('says when a simulation in the conversation belongs to another contact', () => {
@@ -265,10 +279,105 @@ describe('ContactSimulationsPanel', () => {
 
   it('gives the code address in Spanish and Korean', () => {
     expect(render([simulation()], 'es', es)).toContain(
-      'Ábrala en la dirección /leads/FD-7K2Q'
+      'Ábrala en la dirección <span class="whitespace-nowrap">/leads/FD-7K2Q</span>'
+    );
+    expect(render([simulation()], 'es', es)).toContain(
+      'Abrir la simulación FD-7K2Q'
     );
     expect(render([simulation()], 'ko', ko)).toContain(
-      '/leads/FD-7K2Q 주소로 여세요'
+      '<span class="whitespace-nowrap">/leads/FD-7K2Q</span> 주소로 여세요'
+    );
+    expect(render([simulation()], 'ko', ko)).toContain(
+      'FD-7K2Q 시뮬레이션 열기'
     );
   });
+
+  it('opens from a button and the expanded view shows the full table', () => {
+    const closed = render([simulation()]);
+    expect(closed).toMatch(
+      /<button[^>]*aria-label="Open simulation FD-7K2Q"[^>]*>/
+    );
+    expect(closed).not.toContain('data-slot="dialog-content"');
+    expect(closed).not.toContain('Open simulation page');
+    expect(simulationDialogClassName).toContain('sm:max-w-5xl');
+    expect(simulationDialogClassName).toContain('max-sm:h-dvh!');
+    expect(simulationDialogClassName).toContain('max-sm:overflow-y-auto!');
+
+    const expanded = renderExpanded(
+      'en',
+      messages,
+      simulation({
+        belongsToAnotherContact: true,
+        expenses: [
+          {
+            position: 0,
+            category: 'Plano de saúde',
+            supplier: 'Unimed',
+            valueCents: 150050,
+            periodicity: 'Parcelado',
+            installments: 6,
+            renewal: 'Em até 1 mês',
+          },
+        ],
+        origin: {
+          utmSource: 'google',
+          utmMedium: null,
+          utmCampaign: null,
+          utmTerm: null,
+          utmContent: null,
+          referrer: null,
+          landingPath: '/simulacao',
+        },
+      })
+    );
+
+    expect(expanded).not.toContain('min-w-[36rem]');
+    expect(expanded).toMatch(/<a[^>]*href="\/leads\/FD-7K2Q"[^>]*>/);
+    expect(expanded).toContain('Open simulation page');
+    expect(expanded.indexOf('FD-7K2Q')).toBeLessThan(
+      expanded.indexOf('Open simulation page')
+    );
+    expect(expanded).toContain('Type');
+    expect(expanded).toContain('Supplier');
+    expect(expanded).toContain('Amount');
+    expect(expanded).toContain('Periodicity');
+    expect(expanded).toContain('Installments');
+    expect(expanded).toContain('Renewal');
+    expect(expanded).toContain('Unimed');
+    expect(expanded).toContain('R$1,500.50');
+    expect(expanded).toContain('6');
+    expect(expanded).toContain(
+      'Open it at <span class="whitespace-nowrap">/leads/FD-7K2Q</span>'
+    );
+    expect(expanded).toContain('Jun 15, 2026');
+    expect(expanded).toContain('As the lead typed it');
+    expect(expanded).toContain('Ana Lima');
+    expect(expanded).toContain('Belongs to another contact');
+    expect(expanded).toContain('Origin');
+    expect(expanded).toContain('google');
+    expect(expanded).toContain('/simulacao');
+    expect(expanded).not.toMatch(/<(input|textarea|select|button)\b/);
+    expect(renderExpanded('pt', pt)).toContain('Abrir página da simulação');
+    expect(renderExpanded('es', es)).toContain(
+      'Abrir la página de la simulación'
+    );
+    expect(renderExpanded('ko', ko)).toContain('시뮬레이션 페이지 열기');
+    expect(renderExpanded('pt', pt)).toContain('href="/leads/FD-7K2Q"');
+  });
 });
+
+function renderExpanded(
+  locale: string,
+  dictionary: typeof messages | typeof pt,
+  row: ContactSimulation = simulation()
+) {
+  return renderToStaticMarkup(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={dictionary}
+      timeZone="UTC"
+    >
+      <SimulationExpanded simulation={row} />
+    </NextIntlClientProvider>
+  );
+}

@@ -3061,7 +3061,9 @@
     "page": "페이지",
     "originMissing": "정보 없음",
     "anotherContact": "다른 연락처의 시뮬레이션",
-    "codeHint": "/leads/{code} 주소로 여세요",
+    "codeHint": "<nowrap>/leads/{code}</nowrap> 주소로 여세요",
+    "openSimulation": "{code} 시뮬레이션 열기",
+    "openSimulationPage": "시뮬레이션 페이지 열기",
     "codeNotFound": "{code} 코드의 시뮬레이션이 없습니다."
   }
 }

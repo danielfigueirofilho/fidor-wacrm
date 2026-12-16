@@ -3,6 +3,13 @@
 import { Fragment, useEffect, useState } from 'react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { createClient } from '@/lib/supabase/client';
 import { INSTALLMENT_PERIODICITY } from '@/lib/leads/simulation-payload';
 import {
@@ -29,8 +36,6 @@ export function ContactSimulationsPanel({
   simulations: readonly ContactSimulation[];
 }) {
   const t = useTranslations('LeadSimulations');
-  const format = useFormatter();
-  const locale = useLocale();
   if (simulations.length === 0) return null;
 
   return (
@@ -39,93 +44,189 @@ export function ContactSimulationsPanel({
         {t('title')}
       </h3>
       <ul className="mt-2 space-y-2">
-        {simulations.map((simulation) => {
-          const submitted = new Date(simulation.submittedAt);
-          const dateLabel = Number.isNaN(submitted.getTime())
-            ? simulation.submittedAt
-            : format.dateTime(submitted, { dateStyle: 'medium' });
-          const expenses = [...simulation.expenses].sort(
-            (a, b) => a.position - b.position
-          );
-          return (
-            <li
-              key={simulation.id}
-              className="border-border bg-muted/50 rounded-lg border p-3"
-            >
-              <div className="flex items-baseline justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-foreground font-mono text-sm font-medium">
-                    {simulation.code}
-                  </p>
-                  <p className="text-muted-foreground text-xs">
-                    {t('codeHint', { code: simulation.code })}
-                  </p>
-                </div>
-                <time
-                  dateTime={simulation.submittedAt}
-                  className="text-muted-foreground text-xs"
-                >
-                  {dateLabel}
-                </time>
-              </div>
-              {simulation.belongsToAnotherContact ? (
-                <p className="text-muted-foreground mt-1 text-xs">
-                  {t('anotherContact')}
-                </p>
-              ) : null}
-              {expenses.length > 0 && (
-                <div className="mt-2 overflow-x-auto">
-                  <table className="w-full min-w-[36rem] text-left text-xs">
-                    <thead>
-                      <tr className="text-muted-foreground">
-                        <th className="pr-2 font-medium">{t('category')}</th>
-                        <th className="pr-2 font-medium">{t('supplier')}</th>
-                        <th className="pr-2 font-medium">{t('value')}</th>
-                        <th className="pr-2 font-medium">{t('periodicity')}</th>
-                        <th className="pr-2 font-medium">
-                          {t('installments')}
-                        </th>
-                        <th className="font-medium">{t('renewal')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {expenses.map((expense) => (
-                        <tr key={expense.position} className="text-foreground">
-                          <td className="py-1 pr-2">{expense.category}</td>
-                          <td className="py-1 pr-2">{expense.supplier}</td>
-                          <td className="py-1 pr-2">
-                            {formatExpenseValue(expense.valueCents, locale)}
-                          </td>
-                          <td className="py-1 pr-2">{expense.periodicity}</td>
-                          <td className="py-1 pr-2">
-                            {installmentCount(expense)}
-                          </td>
-                          <td className="py-1">{expense.renewal}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-              <p className="text-muted-foreground mt-2 text-[10px] font-medium tracking-wide uppercase">
-                {t('typedContact')}
-              </p>
-              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
-                <dt className="text-muted-foreground">{t('name')}</dt>
-                <dd className="text-foreground">{simulation.contactName}</dd>
-                <dt className="text-muted-foreground">{t('company')}</dt>
-                <dd className="text-foreground">{simulation.company}</dd>
-                <dt className="text-muted-foreground">{t('email')}</dt>
-                <dd className="text-foreground">{simulation.email}</dd>
-                <dt className="text-muted-foreground">{t('phone')}</dt>
-                <dd className="text-foreground">{simulation.phone}</dd>
-              </dl>
-              <OriginDetails origin={simulation.origin} />
-            </li>
-          );
-        })}
+        {simulations.map((simulation) => (
+          <SimulationCard key={simulation.id} simulation={simulation} />
+        ))}
       </ul>
     </section>
+  );
+}
+
+export const simulationDialogClassName =
+  'max-sm:top-0! max-sm:left-0! max-sm:h-dvh! max-sm:max-h-none! max-sm:w-full! max-sm:max-w-none! max-sm:translate-none! max-sm:overflow-y-auto! max-sm:rounded-none! sm:max-h-[90vh] sm:max-w-5xl sm:overflow-y-auto';
+
+export function SimulationExpanded({
+  simulation,
+}: {
+  simulation: ContactSimulation;
+}) {
+  const format = useFormatter();
+  const locale = useLocale();
+  const { dateLabel, expenses } = simulationPresentation(simulation, (date) =>
+    format.dateTime(date, { dateStyle: 'medium' })
+  );
+
+  return (
+    <SimulationDetails
+      simulation={simulation}
+      dateLabel={dateLabel}
+      expenses={expenses}
+      locale={locale}
+      expanded
+    />
+  );
+}
+
+export function SimulationCard({
+  simulation,
+  defaultOpen = false,
+}: {
+  simulation: ContactSimulation;
+  defaultOpen?: boolean;
+}) {
+  const t = useTranslations('LeadSimulations');
+  const format = useFormatter();
+  const locale = useLocale();
+  const { dateLabel, expenses } = simulationPresentation(simulation, (date) =>
+    format.dateTime(date, { dateStyle: 'medium' })
+  );
+
+  return (
+    <li className="border-border bg-muted/50 relative rounded-lg border p-3">
+      <Dialog defaultOpen={defaultOpen}>
+        <DialogTrigger
+          aria-label={t('openSimulation', { code: simulation.code })}
+          className="focus-visible:ring-ring absolute inset-0 z-10 rounded-lg focus-visible:ring-2"
+        />
+        <DialogContent className={simulationDialogClassName}>
+          <DialogHeader>
+            <DialogTitle className="sr-only">
+              {t('openSimulation', { code: simulation.code })}
+            </DialogTitle>
+          </DialogHeader>
+          <SimulationExpanded simulation={simulation} />
+        </DialogContent>
+      </Dialog>
+      <div className="pointer-events-none">
+        <SimulationDetails
+          simulation={simulation}
+          dateLabel={dateLabel}
+          expenses={expenses}
+          locale={locale}
+          expanded={false}
+        />
+      </div>
+    </li>
+  );
+}
+
+export function SimulationDetails({
+  simulation,
+  dateLabel,
+  expenses,
+  locale,
+  expanded,
+}: {
+  simulation: ContactSimulation;
+  dateLabel: string;
+  expenses: readonly ContactSimulationExpense[];
+  locale: string;
+  expanded: boolean;
+}) {
+  const t = useTranslations('LeadSimulations');
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="text-foreground font-mono text-sm font-medium">
+              {simulation.code}
+            </p>
+            {expanded ? (
+              <a
+                className="text-primary text-xs underline-offset-4 hover:underline"
+                href={`/leads/${encodeURIComponent(simulation.code)}`}
+              >
+                {t('openSimulationPage')}
+              </a>
+            ) : null}
+          </div>
+          <p className="text-muted-foreground text-xs">
+            {t.rich('codeHint', {
+              code: simulation.code,
+              nowrap: (chunks) => (
+                <span className="whitespace-nowrap">{chunks}</span>
+              ),
+            })}
+          </p>
+        </div>
+        <time
+          dateTime={simulation.submittedAt}
+          className="text-muted-foreground text-xs"
+        >
+          {dateLabel}
+        </time>
+      </div>
+      {simulation.belongsToAnotherContact ? (
+        <p className="text-muted-foreground mt-1 text-xs">
+          {t('anotherContact')}
+        </p>
+      ) : null}
+      {expenses.length > 0 && (
+        <div
+          className={
+            expanded ? 'mt-2 sm:overflow-x-visible' : 'mt-2 overflow-x-auto'
+          }
+        >
+          <table
+            className={
+              expanded
+                ? 'w-full text-left text-sm'
+                : 'w-full min-w-[36rem] text-left text-xs'
+            }
+          >
+            <thead>
+              <tr className="text-muted-foreground">
+                <th className="pr-2 font-medium">{t('category')}</th>
+                <th className="pr-2 font-medium">{t('supplier')}</th>
+                <th className="pr-2 font-medium">{t('value')}</th>
+                <th className="pr-2 font-medium">{t('periodicity')}</th>
+                <th className="pr-2 font-medium">{t('installments')}</th>
+                <th className="font-medium">{t('renewal')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {expenses.map((expense) => (
+                <tr key={expense.position} className="text-foreground">
+                  <td className="py-1 pr-2">{expense.category}</td>
+                  <td className="py-1 pr-2">{expense.supplier}</td>
+                  <td className="py-1 pr-2">
+                    {formatExpenseValue(expense.valueCents, locale)}
+                  </td>
+                  <td className="py-1 pr-2">{expense.periodicity}</td>
+                  <td className="py-1 pr-2">{installmentCount(expense)}</td>
+                  <td className="py-1">{expense.renewal}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-muted-foreground mt-2 text-[10px] font-medium tracking-wide uppercase">
+        {t('typedContact')}
+      </p>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs">
+        <dt className="text-muted-foreground">{t('name')}</dt>
+        <dd className="text-foreground">{simulation.contactName}</dd>
+        <dt className="text-muted-foreground">{t('company')}</dt>
+        <dd className="text-foreground">{simulation.company}</dd>
+        <dt className="text-muted-foreground">{t('email')}</dt>
+        <dd className="text-foreground">{simulation.email}</dd>
+        <dt className="text-muted-foreground">{t('phone')}</dt>
+        <dd className="text-foreground">{simulation.phone}</dd>
+      </dl>
+      <OriginDetails origin={simulation.origin} />
+    </>
   );
 }
 
@@ -184,6 +285,19 @@ function OriginDetails({ origin }: { origin: ContactSimulationOrigin }) {
       )}
     </div>
   );
+}
+
+function simulationPresentation(
+  simulation: ContactSimulation,
+  formatDate: (date: Date) => string
+) {
+  const submitted = new Date(simulation.submittedAt);
+  return {
+    dateLabel: Number.isNaN(submitted.getTime())
+      ? simulation.submittedAt
+      : formatDate(submitted),
+    expenses: [...simulation.expenses].sort((a, b) => a.position - b.position),
+  };
 }
 
 function installmentCount(expense: ContactSimulationExpense): string {
