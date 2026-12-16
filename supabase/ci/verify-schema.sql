@@ -237,6 +237,85 @@ BEGIN
     RAISE EXCEPTION 'normalize_storage_media_urls triggers are missing — migration 069 did not apply';
   END IF;
 
+  IF to_regclass('public.lead_simulation_summaries') IS NULL THEN
+    RAISE EXCEPTION 'public.lead_simulation_summaries is missing — migration 073 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relname = 'lead_simulation_summaries'
+      AND c.relkind = 'v'
+      AND (
+        'security_invoker=true' = ANY (c.reloptions)
+        OR 'security_invoker=on' = ANY (c.reloptions)
+      )
+  ) THEN
+    RAISE EXCEPTION 'lead_simulation_summaries is not security_invoker — migration 073 did not apply';
+  END IF;
+  IF has_table_privilege('anon', 'public.lead_simulation_summaries', 'SELECT') THEN
+    RAISE EXCEPTION 'anon can select lead_simulation_summaries — migration 073 grants are wrong';
+  END IF;
+  IF NOT has_table_privilege('authenticated', 'public.lead_simulation_summaries', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated cannot select lead_simulation_summaries — migration 073 grants are wrong';
+  END IF;
+  IF to_regprocedure('public.lead_expense_annual_cents(text,integer,integer)') IS NULL THEN
+    RAISE EXCEPTION 'lead_expense_annual_cents is missing — migration 074 did not apply';
+  END IF;
+  IF NOT has_function_privilege(
+    'authenticated',
+    'public.lead_expense_annual_cents(text,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'authenticated cannot execute lead_expense_annual_cents — migration 074 grants are wrong';
+  END IF;
+  IF has_function_privilege(
+    'anon',
+    'public.lead_expense_annual_cents(text,integer,integer)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'anon can execute lead_expense_annual_cents — migration 074 grants are wrong';
+  END IF;
+  IF to_regprocedure('public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)') IS NULL THEN
+    RAISE EXCEPTION 'store_lead_simulation is missing — migration 075 did not apply';
+  END IF;
+  IF has_function_privilege(
+    'anon',
+    'public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)',
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'authenticated',
+    'public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)',
+    'EXECUTE'
+  ) OR NOT has_function_privilege(
+    'service_role',
+    'public.store_lead_simulation(uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,text,text,text,text,text,text,text,text,timestamp with time zone,jsonb)',
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'store_lead_simulation grants are wrong — migration 075';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'lead_simulations'
+      AND column_name = 'contact_id'
+      AND is_nullable = 'NO'
+  ) THEN
+    RAISE EXCEPTION 'lead_simulations.contact_id is still NOT NULL — migration 076 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'lead_simulations_contact_id_fkey'
+      AND conrelid = 'public.lead_simulations'::regclass
+      AND contype = 'f'
+      AND confdeltype = 'n'
+  ) THEN
+    RAISE EXCEPTION 'lead_simulations.contact_id is not ON DELETE SET NULL — migration 076 did not apply';
+  END IF;
+
   RAISE NOTICE 'schema verification passed';
 END
 $$;

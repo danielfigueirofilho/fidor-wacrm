@@ -46,6 +46,7 @@ import { planCustomValueWrites } from '@/lib/contacts/custom-value-writes';
 import { contactHandle } from '@/lib/whatsapp/wa-identity';
 import { parseInternationalPhone } from '@/lib/whatsapp/phone-utils';
 import { ContactReferralSourceLine } from '@/components/contacts/contact-referral-source';
+import { ContactSimulations } from '@/components/leads/contact-simulations-panel';
 
 interface ContactDetailViewProps {
   open: boolean;
@@ -448,6 +449,8 @@ export function ContactDetailView({
                 </Button>
               </div>
             </SheetHeader>
+
+            <ContactSimulations contactId={contact.id} />
 
             {/* Tabs */}
             <Tabs defaultValue="details" className="flex-1 flex flex-col min-h-0">

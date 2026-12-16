@@ -1,9 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { SignupBlocked, signupView } from "@/components/auth/signup-blocked";
+import { SignupSubmitError } from "@/components/auth/signup-submit-error";
+import { toPeekResult, type PeekResult } from "@/lib/auth/peek-result";
+import { signupUserMetadata } from "@/lib/auth/signup-metadata";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +19,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { MessageSquare, CheckCircle, UsersRound } from "lucide-react";
+import { CheckCircle, UsersRound } from "lucide-react";
+import { FidorMark } from "@/components/brand/fidor-brand";
 
 // `useSearchParams` opts the component out of static prerendering
 // unless wrapped in Suspense — same pattern as /login.
@@ -36,6 +41,44 @@ function SignupPageInner() {
   // redeem step instead of being dropped on /dashboard.
   const inviteToken = searchParams.get("invite");
   const t = useTranslations("SignupPage");
+  // Kept beside the token it belongs to, so a new link does not
+  // briefly render the previous invite's result.
+  const [loadedPeek, setLoadedPeek] = useState<{
+    token: string;
+    result: PeekResult;
+  } | null>(null);
+  const peek =
+    inviteToken && loadedPeek?.token === inviteToken
+      ? loadedPeek.result
+      : null;
+
+  useEffect(() => {
+    if (!inviteToken) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/invitations/${encodeURIComponent(inviteToken)}/peek`,
+          { cache: "no-store" },
+        );
+        const body = toPeekResult(
+          res.status,
+          await res.json().catch(() => null),
+        );
+        if (!cancelled) setLoadedPeek({ token: inviteToken, result: body });
+      } catch {
+        if (!cancelled) {
+          setLoadedPeek({
+            token: inviteToken,
+            result: { ok: false, reason: "server_error" },
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [inviteToken]);
 
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -81,9 +124,7 @@ function SignupPageInner() {
       email,
       password,
       options: {
-        data: {
-          full_name: fullName,
-        },
+        data: signupUserMetadata(fullName, inviteToken ?? ""),
         emailRedirectTo,
       },
     });
@@ -98,12 +139,16 @@ function SignupPageInner() {
     setLoading(false);
   };
 
+  if (!inviteToken || signupView(inviteToken, peek) !== "form") {
+    return <SignupBlocked inviteToken={inviteToken} peek={peek} />;
+  }
+
   if (success) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background px-4">
         <Card className="w-full max-w-md border-border bg-card">
           <CardHeader className="items-center text-center">
-            <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+            <div className="mb-2 flex h-12 w-12 items-center justify-center justify-self-center rounded-xl bg-primary/10">
               <CheckCircle className="h-6 w-6 text-primary" />
             </div>
             <CardTitle className="text-xl text-foreground">
@@ -143,11 +188,11 @@ function SignupPageInner() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <Card className="w-full max-w-md border-border bg-card">
         <CardHeader className="items-center text-center">
-          <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+          <div className="mb-2 flex h-12 w-12 items-center justify-center justify-self-center rounded-xl bg-primary/10">
             {inviteToken ? (
               <UsersRound className="h-6 w-6 text-primary" />
             ) : (
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <FidorMark />
             )}
           </div>
           <CardTitle className="text-xl text-foreground">
@@ -159,11 +204,7 @@ function SignupPageInner() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSignup} className="flex flex-col gap-4">
-            {error && (
-              <div className="rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                {error}
-              </div>
-            )}
+            {error && <SignupSubmitError message={error} />}
 
             <div className="flex flex-col gap-2">
               <Label htmlFor="fullName" className="text-muted-foreground">

@@ -50,6 +50,7 @@ it. Grant the minimum.
 | `conversations:read` | List and read conversations              |
 | `broadcasts:send`    | Launch broadcast campaigns               |
 | `webhooks:manage`    | Register and manage outbound webhooks    |
+| `leads:write`        | Receive landing-page simulations         |
 
 A key with **no scopes** still authenticates and can call
 `GET /api/v1/me` — useful for verifying a key works.
@@ -231,6 +232,40 @@ Read or update one contact. Scopes: `contacts:read` / `contacts:write`.
 `PATCH` updates only the fields you send (`name`, `email`, `company`);
 pass `tags` (an array of tag names) to replace the contact's tags. A
 contact in another account returns `404`.
+
+### `POST /api/v1/leads/simulations`
+
+Store one landing-page simulation. Scope: `leads:write`. The body matches
+the landing form: `expenses` (at least one), `name`, `company`, `email`
+and `phone`. `phone` is national digits with area code (10 or 11 digits);
+the CRM stores the contact as E.164 `+55…`. Optional origin: `utm`
+(`source`, `medium`, `campaign`, `term`, `content`), `referrer` and
+`landingPath`.
+
+An invalid body returns `400` with `error.fields` listing the bad paths
+(for example `phone`, `expenses.0.valueCents`). A key without
+`leads:write` returns `403`.
+
+Success is `201`:
+
+```json
+{
+  "data": {
+    "code": "FD-7K2Q",
+    "simulationId": "…",
+    "contactId": "…",
+    "contactUrl": "https://crm.example.com/contacts?contact=…",
+    "isNewContact": true,
+    "dealId": "…"
+  }
+}
+```
+
+The same phone does not create a second contact. The contact is tagged
+`lead-site`. If the account has no "Leads do site" funnel yet, the route
+creates it. An open deal in that funnel is reused; otherwise a new open
+deal is created on the first stage. The simulation code is `FD-` plus 4
+characters, unique per account.
 
 ### `GET /api/v1/conversations`
 

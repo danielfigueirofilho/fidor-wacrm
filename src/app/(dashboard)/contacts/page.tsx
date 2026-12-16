@@ -64,6 +64,14 @@ import {
   contactSearchPattern,
 } from '@/lib/contacts/search-filter';
 import { pageAfterRangeError, pageAfterShrink } from '@/lib/contacts/page-bounds';
+import {
+  ContactSimulationColumnHeader,
+  ContactSimulationTotal,
+} from '@/components/leads/contact-simulation-total';
+import {
+  loadLatestSimulationTotals,
+  type ContactListSimulation,
+} from '@/lib/leads/contact-list-simulations';
 
 const PAGE_SIZE = 25;
 
@@ -80,6 +88,9 @@ export default function ContactsPage() {
   const canEditSettings = useCan('edit-settings');
 
   const [contacts, setContacts] = useState<ContactWithTags[]>([]);
+  const [simulationTotals, setSimulationTotals] = useState<
+    Map<string, ContactListSimulation>
+  >(new Map());
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -206,6 +217,7 @@ export default function ContactsPage() {
 
     if (contactRows.length === 0) {
       setContacts([]);
+      setSimulationTotals(new Map());
       setLoading(false);
       return;
     }
@@ -217,6 +229,13 @@ export default function ContactsPage() {
       .select('contact_id, tag_id')
       .in('contact_id', contactIds);
     if (seq !== fetchSeq.current) return; // superseded by a newer fetch
+
+    const simulationTotalsByContact = await loadLatestSimulationTotals(
+      supabase,
+      contactRows[0].account_id,
+      contactIds,
+    );
+    if (seq !== fetchSeq.current) return;
 
     const tagsByContact: Record<string, string[]> = {};
     contactTags?.forEach((ct) => {
@@ -232,6 +251,7 @@ export default function ContactsPage() {
     }));
 
     setContacts(enriched);
+    setSimulationTotals(simulationTotalsByContact);
     setLoading(false);
   }, [supabase, page, search, selectedTagIds, countryCode, tagsMap, t]);
 
@@ -248,6 +268,17 @@ export default function ContactsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchContacts();
   }, [fetchContacts]);
+
+  // A simulation receipt links here (`/contacts?contact=<id>`).
+  useEffect(() => {
+    const contactId = new URLSearchParams(window.location.search).get(
+      'contact'
+    );
+    if (!contactId) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDetailContactId(contactId);
+    setDetailOpen(true);
+  }, []);
 
   function openAddForm() {
     setEditContact(null);
@@ -583,13 +614,14 @@ export default function ContactsPage() {
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.company')}</TableHead>
               <TableHead className="text-muted-foreground hidden md:table-cell">{t('tableColumns.tags')}</TableHead>
               <TableHead className="text-muted-foreground hidden lg:table-cell">{t('tableColumns.createdAt')}</TableHead>
+              <TableHead className="text-muted-foreground hidden lg:table-cell"><ContactSimulationColumnHeader /></TableHead>
               <TableHead className="text-muted-foreground w-12" />
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={9} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Loader2 className="size-6 animate-spin text-primary" />
                     <p className="text-sm text-muted-foreground">{t('loading')}</p>
@@ -598,7 +630,7 @@ export default function ContactsPage() {
               </TableRow>
             ) : contacts.length === 0 ? (
               <TableRow className="border-border">
-                <TableCell colSpan={8} className="text-center py-12">
+                <TableCell colSpan={9} className="text-center py-12">
                   <div className="flex flex-col items-center gap-2">
                     <Users className="size-8 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
@@ -679,6 +711,14 @@ export default function ContactsPage() {
                       day: 'numeric',
                       year: 'numeric',
                     })}
+                  </TableCell>
+                  <TableCell
+                    className="hidden lg:table-cell"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ContactSimulationTotal
+                      simulation={simulationTotals.get(contact.id) ?? null}
+                    />
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>

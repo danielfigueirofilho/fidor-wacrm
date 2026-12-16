@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   API_SCOPES,
@@ -59,5 +61,27 @@ describe('SCOPE_DESCRIPTIONS', () => {
     for (const s of API_SCOPES) {
       expect(SCOPE_DESCRIPTIONS[s]).toBeTruthy();
     }
+  });
+});
+
+describe('leads:write', () => {
+  it('is a grantable scope', () => {
+    expect(isApiScope('leads:write')).toBe(true);
+    expect(normalizeScopes(['leads:write'])).toEqual(['leads:write']);
+    expect(hasScope(['leads:write'], 'leads:write')).toBe(true);
+  });
+
+  it('has a Portuguese description and an English one', () => {
+    const read = (locale: string) =>
+      JSON.parse(
+        readFileSync(join(process.cwd(), 'messages', `${locale}.json`), 'utf8')
+      ) as {
+        Settings: { apiKeys: { scopeLeadsWrite: string } };
+      };
+    const en = read('en').Settings.apiKeys.scopeLeadsWrite;
+    const pt = read('pt').Settings.apiKeys.scopeLeadsWrite;
+    expect(en).toMatch(/simulation/i);
+    expect(pt).toMatch(/simula/);
+    expect(pt).not.toBe(en);
   });
 });

@@ -439,7 +439,9 @@ function CreateKeyDialog({
                           {scope}
                         </span>
                         <span className="text-muted-foreground block text-xs">
-                          {SCOPE_DESCRIPTIONS[scope]}
+                          {scope === 'leads:write'
+                            ? t('scopeLeadsWrite')
+                            : SCOPE_DESCRIPTIONS[scope]}
                         </span>
                       </span>
                     </label>
