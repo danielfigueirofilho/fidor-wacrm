@@ -3064,6 +3064,7 @@
     "page": "Página",
     "originMissing": "No informado",
     "anotherContact": "Pertenece a otro contacto",
+    "contactDeleted": "Contacto eliminado",
     "codeHint": "Ábrala en la dirección <nowrap>/leads/{code}</nowrap>",
     "openSimulation": "Abrir la simulación {code}",
     "openSimulationPage": "Abrir la página de la simulación",
@@ -3099,6 +3100,7 @@
     "pageCount": "Página {page} de {total}",
     "showing": "Mostrando {start}–{end} de {total}",
     "openSimulation": "Abrir simulación {code}",
-    "openContact": "Abrir contacto {name}"
+    "openContact": "Abrir contacto {name}",
+    "contactDeleted": "Contacto eliminado"
   }
 }

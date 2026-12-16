@@ -274,9 +274,38 @@ describe('ContactSimulationsPanel', () => {
 
     expect(own).not.toContain('Belongs to another contact');
     expect(other).toContain('Belongs to another contact');
+    expect(other).not.toContain('Contact deleted');
     expect(
       render([simulation({ belongsToAnotherContact: true })], 'pt', pt)
     ).toContain('Pertence a outro contato');
+  });
+
+  it('says the contact was deleted instead of blaming another contact', () => {
+    const html = render([
+      simulation({
+        id: 'orphaned',
+        code: 'FD-ORPH',
+        contactName: 'Marina Dias',
+        company: 'Dias SA',
+        contactDeleted: true,
+      }),
+    ]);
+
+    expect(html).toContain('FD-ORPH');
+    expect(html).toContain('Marina Dias');
+    expect(html).toContain('Dias SA');
+    expect(html).toContain('Contact deleted');
+    expect(html).not.toContain('Belongs to another contact');
+    expect(html).not.toContain('href="/contacts?contact=');
+    expect(
+      render([simulation({ code: 'FD-ORPH', contactDeleted: true })], 'pt', pt)
+    ).toContain('Contato apagado');
+    expect(
+      render([simulation({ code: 'FD-ORPH', contactDeleted: true })], 'es', es)
+    ).toContain('Contacto eliminado');
+    expect(
+      render([simulation({ code: 'FD-ORPH', contactDeleted: true })], 'ko', ko)
+    ).toContain('삭제된 연락처');
   });
 
   it('gives the code address in Spanish and Korean', () => {

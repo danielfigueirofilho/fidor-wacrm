@@ -260,6 +260,48 @@ describe('listAccountSimulations', () => {
     expect(page.rows.map((row) => row.code)).not.toContain('FD-ZZZZ');
   });
 
+  it('keeps a simulation whose contact was deleted', async () => {
+    const page = await listAccountSimulations(
+      fakeSummaries([
+        summary({
+          id: 'orphan',
+          code: 'FD-ABCD',
+          contact_id: null,
+          contact_name: 'Marina Dias',
+          company: 'Dias SA',
+          total_cents: 1200000,
+          expense_count: 1,
+          origin_label: null,
+        }),
+      ]),
+      {
+        accountId: ACCOUNT,
+        search: '',
+        origin: '',
+        fromDay: '',
+        toDay: '',
+        sort: 'submitted_at',
+        ascending: false,
+        page: 0,
+        pageSize: 25,
+      }
+    );
+
+    expect(page.error).toBe(false);
+    expect(page.totalCount).toBe(1);
+    expect(page.rows[0]).toEqual({
+      id: 'orphan',
+      contactId: null,
+      code: 'FD-ABCD',
+      submittedAt: '2026-06-15T15:30:00.000Z',
+      contactName: 'Marina Dias',
+      company: 'Dias SA',
+      totalCents: 1200000,
+      expenseCount: 1,
+      originLabel: null,
+    });
+  });
+
   it('matches code, contact and company with or without accents', async () => {
     expect(
       (await query({ search: 'Jose' })).rows.map((row) => row.code)

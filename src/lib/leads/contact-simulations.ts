@@ -55,6 +55,8 @@ export interface ContactSimulation {
   expenses: ContactSimulationExpense[];
   /** Set in the inbox when the code was typed in this conversation but the simulation belongs to a different contact. */
   belongsToAnotherContact?: boolean;
+  /** Set when the simulation's contact row was deleted and contact_id is null. */
+  contactDeleted?: boolean;
 }
 
 interface SimulationRow {
@@ -86,7 +88,7 @@ interface ExpenseRow {
 }
 
 interface SimulationRowWithContact extends SimulationRow {
-  contact_id: string;
+  contact_id: string | null;
 }
 
 const SIMULATION_COLUMNS =
@@ -153,10 +155,15 @@ export async function loadConversationSimulations(
   const simulations = await withExpenses(db, rows);
   if (!simulations) return [];
   const contactById = new Map(rows.map((row) => [row.id, row.contact_id]));
-  return simulations.map((simulation) => ({
-    ...simulation,
-    belongsToAnotherContact: contactById.get(simulation.id) !== input.contactId,
-  }));
+  return simulations.map((simulation) => {
+    const ownerId = contactById.get(simulation.id) ?? null;
+    const contactDeleted = ownerId === null;
+    return {
+      ...simulation,
+      contactDeleted,
+      belongsToAnotherContact: !contactDeleted && ownerId !== input.contactId,
+    };
+  });
 }
 
 /** One simulation in this account, or null when the code is missing or belongs elsewhere. */
@@ -164,7 +171,7 @@ export async function loadSimulationByCode(
   db: SupabaseClient,
   accountId: string,
   code: string
-): Promise<{ simulation: ContactSimulation; contactId: string } | null> {
+): Promise<{ simulation: ContactSimulation; contactId: string | null } | null> {
   const normalized = code.trim().toUpperCase();
   const { data, error } = await db
     .from('lead_simulations')
@@ -193,7 +200,7 @@ export async function findSimulationContactId(
     .eq('account_id', accountId)
     .eq('code', normalized);
   if (error || !data) return null;
-  const rows = data as unknown as { contact_id: string }[];
+  const rows = data as unknown as { contact_id: string | null }[];
   return rows[0]?.contact_id ?? null;
 }
 

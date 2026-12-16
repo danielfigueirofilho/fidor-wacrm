@@ -10,7 +10,7 @@ export function SimulationPage({
   contactId,
 }: {
   simulation: ContactSimulation;
-  contactId: string;
+  contactId: string | null;
 }) {
   const t = useTranslations('LeadSimulations');
 
@@ -27,12 +27,18 @@ export function SimulationPage({
         includeTime
         showPageLink={false}
       />
-      <a
-        href={`/contacts?contact=${encodeURIComponent(contactId)}`}
-        className="text-primary w-fit text-sm underline-offset-4 hover:underline"
-      >
-        {t('viewContact')}
-      </a>
+      {contactId ? (
+        <a
+          href={`/contacts?contact=${encodeURIComponent(contactId)}`}
+          className="text-primary w-fit text-sm underline-offset-4 hover:underline"
+        >
+          {t('viewContact')}
+        </a>
+      ) : (
+        <p className="text-muted-foreground w-fit text-sm">
+          {t('contactDeleted')}
+        </p>
+      )}
     </section>
   );
 }

@@ -3064,6 +3064,7 @@
     "page": "페이지",
     "originMissing": "정보 없음",
     "anotherContact": "다른 연락처의 시뮬레이션",
+    "contactDeleted": "삭제된 연락처",
     "codeHint": "<nowrap>/leads/{code}</nowrap> 주소로 여세요",
     "openSimulation": "{code} 시뮬레이션 열기",
     "openSimulationPage": "시뮬레이션 페이지 열기",
@@ -3099,6 +3100,7 @@
     "pageCount": "{page} / {total}페이지",
     "showing": "{total}건 중 {start}–{end}",
     "openSimulation": "시뮬레이션 {code} 열기",
-    "openContact": "연락처 {name} 열기"
+    "openContact": "연락처 {name} 열기",
+    "contactDeleted": "삭제된 연락처"
   }
 }

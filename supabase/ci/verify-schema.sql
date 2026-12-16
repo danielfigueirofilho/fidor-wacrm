@@ -277,6 +277,26 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'anon can execute lead_expense_annual_cents — migration 074 grants are wrong';
   END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'lead_simulations'
+      AND column_name = 'contact_id'
+      AND is_nullable = 'NO'
+  ) THEN
+    RAISE EXCEPTION 'lead_simulations.contact_id is still NOT NULL — migration 076 did not apply';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'lead_simulations_contact_id_fkey'
+      AND conrelid = 'public.lead_simulations'::regclass
+      AND contype = 'f'
+      AND confdeltype = 'n'
+  ) THEN
+    RAISE EXCEPTION 'lead_simulations.contact_id is not ON DELETE SET NULL — migration 076 did not apply';
+  END IF;
 
   RAISE NOTICE 'schema verification passed';
 END

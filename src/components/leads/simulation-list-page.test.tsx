@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@app-messages';
+import es from '../../../messages/es.json';
+import ko from '../../../messages/ko.json';
+import pt from '../../../messages/pt.json';
 
 import { INITIAL_SIMULATION_LIST } from '@/lib/leads/simulation-list';
 import { SimulationList } from './simulation-list-page';
@@ -130,6 +133,47 @@ describe('SimulationList', () => {
     const html = render({ rows: [], totalCount: 0, loadFailed: true });
     expect(html).toContain('Could not load simulations');
     expect(html).not.toContain('No simulations yet');
+  });
+
+  it('shows the typed contact and a deleted-contact notice instead of a link', () => {
+    const html = render({ rows: [{ ...row, contactId: null }] });
+
+    expect(html).toContain('José da Silva');
+    expect(html).toContain('Ácme Ltda');
+    expect(html).toContain('FD-AAAA');
+    expect(html).toContain('Contact deleted');
+    expect(html).toContain('href="/leads/FD-AAAA"');
+    expect(html).not.toContain('href="/contacts?contact=');
+    expect(html).not.toContain('Open contact');
+  });
+});
+
+describe('deleted contact notice', () => {
+  it('uses the short notice in Portuguese, Spanish and Korean', () => {
+    function notice(locale: string, dictionary: typeof pt) {
+      return renderToStaticMarkup(
+        <NextIntlClientProvider
+          locale={locale}
+          messages={dictionary}
+          timeZone="UTC"
+        >
+          <SimulationList
+            rows={[{ ...row, contactId: null }]}
+            totalCount={1}
+            controls={INITIAL_SIMULATION_LIST}
+            loading={false}
+            loadFailed={false}
+            onControls={() => {}}
+            onOpen={() => {}}
+          />
+        </NextIntlClientProvider>
+      );
+    }
+
+    expect(notice('pt', pt)).toContain('Contato apagado');
+    expect(notice('es', es)).toContain('Contacto eliminado');
+    expect(notice('ko', ko)).toContain('삭제된 연락처');
+    expect(notice('pt', pt)).not.toContain('href="/contacts?contact=');
   });
 });
 

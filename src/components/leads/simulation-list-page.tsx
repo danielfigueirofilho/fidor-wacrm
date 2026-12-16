@@ -230,16 +230,27 @@ export function SimulationList({
                         <time dateTime={row.submittedAt}>{when}</time>
                       </TableCell>
                       <TableCell>
-                        <a
-                          href={`/contacts?contact=${row.contactId}`}
-                          aria-label={t('openContact', {
-                            name: row.contactName,
-                          })}
-                          onClick={(event) => event.stopPropagation()}
-                          className="text-primary font-medium"
-                        >
-                          {row.contactName}
-                        </a>
+                        {row.contactId ? (
+                          <a
+                            href={`/contacts?contact=${row.contactId}`}
+                            aria-label={t('openContact', {
+                              name: row.contactName,
+                            })}
+                            onClick={(event) => event.stopPropagation()}
+                            className="text-primary font-medium"
+                          >
+                            {row.contactName}
+                          </a>
+                        ) : (
+                          <span className="flex flex-col">
+                            <span className="font-medium">
+                              {row.contactName}
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                              {t('contactDeleted')}
+                            </span>
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>{row.company}</TableCell>
                       <TableCell>

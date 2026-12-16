@@ -89,7 +89,7 @@ export function applySimulationListAction(
 
 export interface AccountSimulationRow {
   id: string;
-  contactId: string;
+  contactId: string | null;
   code: string;
   submittedAt: string;
   contactName: string;
@@ -163,7 +163,7 @@ function sortColumn(sort: string): SimulationSortColumn {
 
 interface SummaryRow {
   id: string;
-  contact_id: string;
+  contact_id: string | null;
   code: string;
   submitted_at: string;
   contact_name: string;

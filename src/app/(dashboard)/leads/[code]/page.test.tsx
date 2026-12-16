@@ -188,7 +188,9 @@ describe('/leads/[code]', () => {
       'Voltar às simulações'
     );
     expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain('Total anual');
-    expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain('R$\u00a018.603,00');
+    expect(await renderPage('FD-7K2Q', 'pt', pt)).toContain(
+      'R$\u00a018.603,00'
+    );
     expect(await renderPage('FD-7K2Q', 'es', es)).toContain('Ver el contacto');
     expect(await renderPage('FD-7K2Q', 'es', es)).toContain(
       'Volver a las simulaciones'
@@ -231,6 +233,29 @@ describe('/leads/[code]', () => {
 
     const broken = await renderPage('%');
     expect(broken).toContain('No simulation found for %.');
+  });
+
+  it('shows the typed contact and a deleted-contact notice instead of a link', async () => {
+    harness.tables.lead_simulations = [
+      simulationRow({ contact_id: null, contact_name: 'Marina Dias' }),
+    ];
+
+    const html = await renderPage('FD-7K2Q');
+    const portuguese = await renderPage('FD-7K2Q', 'pt', pt);
+
+    expect(html).toContain('Marina Dias');
+    expect(html).toContain('Lima Ltda');
+    expect(html).toContain('ana@lima.test');
+    expect(html).toContain('11987654321');
+    expect(html).toContain('Unimed');
+    expect(html).toContain('Contact deleted');
+    expect(html).not.toContain('View contact');
+    expect(html).not.toContain('href="/contacts?contact=');
+    expect(portuguese).toContain('Contato apagado');
+    expect(await renderPage('FD-7K2Q', 'es', es)).toContain(
+      'Contacto eliminado'
+    );
+    expect(await renderPage('FD-7K2Q', 'ko', ko)).toContain('삭제된 연락처');
   });
 
   it('hides the link to the page the viewer is already on', async () => {

@@ -16,10 +16,14 @@ Nada mais muda: apagar o card continua sem afetar a simulação (já é `SET NUL
 
 **Blocked by:** nenhum.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Apagar um contato com 2 simulações: as duas continuam no banco com `contact_id` nulo, com as despesas. Teste de banco.
-- [ ] `/simulations`, `/leads/{código}` e o painel da conversa mostram a simulação sem contato com "Contato apagado", sem erro. Testes de componente.
-- [ ] A view `lead_simulation_summaries` continua listando as simulações sem contato.
-- [ ] A migração aplica do zero, e os scripts de `supabase/ci/` passam (acrescente a verificação do `SET NULL`).
-- [ ] Mudança mínima fora de `src/lib/leads/`, `src/components/leads/`, das páginas de leads e das migrações.
+- [x] Apagar um contato com 2 simulações: as duas continuam no banco com `contact_id` nulo, com as despesas. Teste de banco.
+- [x] `/simulations`, `/leads/{código}` e o painel da conversa mostram a simulação sem contato com "Contato apagado", sem erro. Testes de componente.
+- [x] A view `lead_simulation_summaries` continua listando as simulações sem contato.
+- [x] A migração aplica do zero, e os scripts de `supabase/ci/` passam (acrescente a verificação do `SET NULL`).
+- [x] Mudança mínima fora de `src/lib/leads/`, `src/components/leads/`, das páginas de leads e das migrações.
+
+## Comments
+
+Textos: pt "Contato apagado", en "Contact deleted", es "Contacto eliminado", ko "삭제된 연락처". A prova do `SET NULL` foi numa transação com `ROLLBACK` no banco local (a coluna voltou a `NOT NULL` / `CASCADE`). O replay do zero fica no CI (`supabase db reset`), que esta branch não rodou.

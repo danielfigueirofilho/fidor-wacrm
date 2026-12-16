@@ -186,7 +186,11 @@ export function SimulationDetails({
           {dateLabel}
         </time>
       </div>
-      {simulation.belongsToAnotherContact ? (
+      {simulation.contactDeleted ? (
+        <p className="text-muted-foreground mt-1 text-xs">
+          {t('contactDeleted')}
+        </p>
+      ) : simulation.belongsToAnotherContact ? (
         <p className="text-muted-foreground mt-1 text-xs">
           {t('anotherContact')}
         </p>

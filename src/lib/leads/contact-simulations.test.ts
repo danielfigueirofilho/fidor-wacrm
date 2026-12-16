@@ -198,6 +198,31 @@ describe('loadContactSimulations', () => {
     expect(JSON.stringify(simulations)).not.toContain('Alheio');
   });
 
+  it('does not list a simulation whose contact was deleted on that contact', async () => {
+    const db = fakeDb({
+      lead_simulations: [
+        simulationRow({
+          id: 'kept',
+          code: 'FD-2ABC',
+          contact_id: 'contact-1',
+        }),
+        simulationRow({
+          id: 'orphaned',
+          code: 'FD-ORPH',
+          contact_id: null,
+          contact_name: 'Marina Dias',
+        }),
+      ],
+      lead_simulation_expenses: [],
+    });
+
+    const simulations = await loadContactSimulations(db, 'contact-1');
+
+    expect(simulations.map((simulation) => simulation.code)).toEqual([
+      'FD-2ABC',
+    ]);
+  });
+
   it('returns nothing when the contact has no simulations', async () => {
     const db = fakeDb({ lead_simulations: [], lead_simulation_expenses: [] });
     expect(await loadContactSimulations(db, 'contact-1')).toEqual([]);
@@ -307,6 +332,48 @@ describe('loadConversationSimulations', () => {
       simulations.find((simulation) => simulation.code === 'FD-2ABC')
         ?.belongsToAnotherContact
     ).toBe(false);
+    expect(
+      simulations.find((simulation) => simulation.code === 'FD-7K2Q')
+        ?.contactDeleted
+    ).toBe(false);
+  });
+
+  it('marks a cited simulation whose contact was deleted, and does not call it another contact', async () => {
+    const db = fakeDb({
+      lead_simulations: [
+        simulationRow({
+          id: 'own',
+          code: 'FD-2ABC',
+          contact_id: 'contact-1',
+        }),
+        simulationRow({
+          id: 'orphaned',
+          code: 'FD-ABCD',
+          contact_id: null,
+          contact_name: 'Marina Dias',
+          company: 'Dias SA',
+          email: 'marina@dias.test',
+          phone: '11988880001',
+        }),
+      ],
+      lead_simulation_expenses: [],
+    });
+
+    const simulations = await loadConversationSimulations(db, {
+      accountId: 'account-a',
+      contactId: 'contact-1',
+      messageTexts: ['o código FD-ABCD ficou sem contato'],
+    });
+    const orphaned = simulations.find(
+      (simulation) => simulation.code === 'FD-ABCD'
+    );
+
+    expect(orphaned?.contactName).toBe('Marina Dias');
+    expect(orphaned?.company).toBe('Dias SA');
+    expect(orphaned?.email).toBe('marina@dias.test');
+    expect(orphaned?.phone).toBe('11988880001');
+    expect(orphaned?.contactDeleted).toBe(true);
+    expect(orphaned?.belongsToAnotherContact).toBe(false);
   });
 });
 
@@ -383,18 +450,18 @@ describe('messageTextsContainingCodes', () => {
             return builder;
           },
           then(
-            resolve: (value: {
-              data: Row[] | null;
-              error: null;
-            }) => unknown
+            resolve: (value: { data: Row[] | null; error: null }) => unknown
           ) {
             if (table !== 'messages') {
               return Promise.resolve({ data: [], error: null }).then(resolve);
             }
             let data = messages.filter((row) =>
               filters.every((filter) => {
-                if (filter.kind === 'eq') return row[filter.col as 'conversation_id'] === filter.value;
-                const needle = String(filter.value).replaceAll('%', '').toLowerCase();
+                if (filter.kind === 'eq')
+                  return row[filter.col as 'conversation_id'] === filter.value;
+                const needle = String(filter.value)
+                  .replaceAll('%', '')
+                  .toLowerCase();
                 return String(row[filter.col as 'content_text'] ?? '')
                   .toLowerCase()
                   .includes(needle);
