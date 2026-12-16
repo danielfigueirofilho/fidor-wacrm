@@ -42,3 +42,5 @@ Teste manual, com a automação ativa, de um WhatsApp de verdade:
 - Uma mensagem sem "simula" não recebe.
 
 A chave de API `leads:write` continua no critério do ticket e não faz parte deste rascunho.
+
+Configuração da conta (decisão D5, 15/12/2026): antes de começar a receber leads, troque a moeda da conta da Fidor para BRL em Configurações. Contas novas nascem em USD, e os cards do funil "Leads do site" mostram a moeda da conta. O painel "Simulações" já mostra sempre R$.
