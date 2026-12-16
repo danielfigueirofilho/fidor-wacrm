@@ -53,9 +53,14 @@ export function ContactSimulationsPanel({
               className="border-border bg-muted/50 rounded-lg border p-3"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <p className="text-foreground font-mono text-sm font-medium">
-                  {simulation.code}
-                </p>
+                <div className="min-w-0">
+                  <p className="text-foreground font-mono text-sm font-medium">
+                    {simulation.code}
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    {t('codeHint', { code: simulation.code })}
+                  </p>
+                </div>
                 <time
                   dateTime={simulation.submittedAt}
                   className="text-muted-foreground text-xs"

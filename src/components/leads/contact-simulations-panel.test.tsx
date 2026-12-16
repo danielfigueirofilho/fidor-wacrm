@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@app-messages';
+import es from '../../../messages/es.json';
+import ko from '../../../messages/ko.json';
 import pt from '../../../messages/pt.json';
 
 import type { ContactSimulation } from '@/lib/leads/contact-simulations';
@@ -74,6 +76,8 @@ describe('ContactSimulationsPanel', () => {
     expect(html).toContain('Simulations');
     expect(html.indexOf('FD-NEW2')).toBeGreaterThanOrEqual(0);
     expect(html.indexOf('FD-NEW2')).toBeLessThan(html.indexOf('FD-OLD1'));
+    expect(html).toContain('Open it at /leads/FD-NEW2');
+    expect(html).toContain('Open it at /leads/FD-OLD1');
     expect(html).toContain('Jun 15, 2026');
     expect(html).toContain('Jan 2, 2026');
   });
@@ -190,6 +194,7 @@ describe('ContactSimulationsPanel', () => {
       pt
     );
     expect(html).toContain('Simulações');
+    expect(html).toContain('Abra pelo endereço /leads/FD-7K2Q');
     expect(html).toContain('Como o lead digitou');
     expect(html).toContain('Tipo');
     expect(html).toContain('Fornecedor');
@@ -256,5 +261,14 @@ describe('ContactSimulationsPanel', () => {
     expect(
       render([simulation({ belongsToAnotherContact: true })], 'pt', pt)
     ).toContain('Pertence a outro contato');
+  });
+
+  it('gives the code address in Spanish and Korean', () => {
+    expect(render([simulation()], 'es', es)).toContain(
+      'Ábrala en la dirección /leads/FD-7K2Q'
+    );
+    expect(render([simulation()], 'ko', ko)).toContain(
+      '/leads/FD-7K2Q 주소로 여세요'
+    );
   });
 });

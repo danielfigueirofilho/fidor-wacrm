@@ -3061,6 +3061,7 @@
     "page": "Página",
     "originMissing": "No informado",
     "anotherContact": "Pertenece a otro contacto",
+    "codeHint": "Ábrala en la dirección /leads/{code}",
     "codeNotFound": "Ninguna simulación con el código {code}."
   }
 }

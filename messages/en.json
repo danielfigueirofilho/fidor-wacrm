@@ -3061,6 +3061,7 @@
     "page": "Page",
     "originMissing": "Not provided",
     "anotherContact": "Belongs to another contact",
+    "codeHint": "Open it at /leads/{code}",
     "codeNotFound": "No simulation found for {code}."
   }
 }
