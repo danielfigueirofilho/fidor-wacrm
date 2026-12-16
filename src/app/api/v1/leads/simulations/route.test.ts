@@ -30,6 +30,7 @@ interface Memory {
   db: SupabaseClient;
   tables: Record<string, Row[]>;
   attempts: string[];
+  flags: { failExpenses: boolean };
 }
 
 const UNIQUES: Record<string, string[][]> = {
@@ -50,11 +51,12 @@ function createMemory(): Memory {
     lead_simulation_expenses: [],
   };
   const attempts: string[] = [];
+  const flags = { failExpenses: false };
 
   function insertRow(
     table: string,
     row: Row
-  ): { data: Row | null; error: { code: string } | null } {
+  ): { data: Row | null; error: { code: string; message?: string } | null } {
     const stored: Row = { ...row };
     if (stored.id == null) stored.id = `${table}-${tables[table].length + 1}`;
     if (
@@ -66,6 +68,12 @@ function createMemory(): Memory {
     }
     if (table === 'lead_simulations' && typeof stored.code === 'string') {
       attempts.push(stored.code);
+    }
+    if (table === 'lead_simulation_expenses' && flags.failExpenses) {
+      return {
+        data: null,
+        error: { code: '23514', message: 'expense failed' },
+      };
     }
     for (const cols of UNIQUES[table] ?? []) {
       const clash = tables[table].some((existing) =>
@@ -180,6 +188,49 @@ function createMemory(): Memory {
       });
     }
 
+    if (fn === 'insert_lead_simulation') {
+      const created = insertRow('lead_simulations', {
+        account_id: args.p_account_id,
+        contact_id: args.p_contact_id,
+        deal_id: args.p_deal_id,
+        code: args.p_code,
+        contact_name: args.p_contact_name,
+        company: args.p_company,
+        email: args.p_email,
+        phone: args.p_phone,
+        utm_source: args.p_utm_source,
+        utm_medium: args.p_utm_medium,
+        utm_campaign: args.p_utm_campaign,
+        utm_term: args.p_utm_term,
+        utm_content: args.p_utm_content,
+        referrer: args.p_referrer,
+        landing_path: args.p_landing_path,
+        submitted_at: args.p_submitted_at,
+      });
+      if (created.error || !created.data) {
+        return { data: null, error: created.error };
+      }
+      const simulationId = created.data.id;
+      const expenses = (args.p_expenses as Row[]) ?? [];
+      for (const expense of expenses) {
+        const saved = insertRow('lead_simulation_expenses', {
+          ...expense,
+          simulation_id: simulationId,
+        });
+        if (saved.error) {
+          tables.lead_simulations = tables.lead_simulations.filter(
+            (row) => row.id !== simulationId
+          );
+          tables.lead_simulation_expenses =
+            tables.lead_simulation_expenses.filter(
+              (row) => row.simulation_id !== simulationId
+            );
+          return { data: null, error: saved.error };
+        }
+      }
+      return { data: { id: simulationId, code: args.p_code }, error: null };
+    }
+
     throw new Error(`unexpected rpc ${fn}`);
   }
 
@@ -278,7 +329,12 @@ function createMemory(): Memory {
     return builder;
   }
 
-  return { db: { from, rpc } as unknown as SupabaseClient, tables, attempts };
+  return {
+    db: { from, rpc } as unknown as SupabaseClient,
+    tables,
+    attempts,
+    flags,
+  };
 }
 
 const CODE = /^FD-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/;
@@ -468,6 +524,44 @@ describe('POST /api/v1/leads/simulations', () => {
         installments: 10,
       },
     ]);
+  });
+
+  it('does not keep a simulation when storing its expenses fails', async () => {
+    memory.flags.failExpenses = true;
+
+    const res = await POST(post(validBody()));
+
+    expect(res.status).toBe(500);
+    expect(memory.tables.lead_simulations).toEqual([]);
+    expect(memory.tables.lead_simulation_expenses).toEqual([]);
+  });
+
+  it('recreates stage Novo when the site funnel has no stages', async () => {
+    memory.tables.pipelines.push({
+      id: 'pipe-1',
+      account_id: 'acc-1',
+      user_id: 'owner-1',
+      name: 'Leads do site',
+    });
+    memory.tables.lead_settings.push({
+      account_id: 'acc-1',
+      pipeline_id: 'pipe-1',
+    });
+
+    const res = await POST(post(validBody()));
+
+    expect(res.status).toBe(201);
+    const stages = memory.tables.pipeline_stages.filter(
+      (stage) => stage.pipeline_id === 'pipe-1'
+    );
+    expect(stages).toEqual([
+      expect.objectContaining({
+        name: 'Novo',
+        color: '#3b82f6',
+        position: 0,
+      }),
+    ]);
+    expect(memory.tables.deals[0]?.stage_id).toBe(stages[0]?.id);
   });
 
   it('reuses the contact and the newest open deal in the site funnel', async () => {

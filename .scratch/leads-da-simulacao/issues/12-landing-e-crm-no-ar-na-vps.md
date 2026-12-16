@@ -38,7 +38,7 @@ As duas ficam só no loopback, como o `127.0.0.1:8080` do lia-fig. Quem abre a i
 
 Sem valores. "Público" entra no bundle do navegador. "Servidor" fica só no processo.
 
-**Landing** (`fidor-lps`). Em produção o e-mail só sai com `EMAIL_DELIVERY` exatamente `resend`. Qualquer outro valor, inclusive a variável ausente, grava arquivo e não usa a rede (`src/lib/mailer-from-env.ts`). A pasta padrão desse modo é um caminho de Windows (`src/lib/local-mailer.ts`), inútil na VPS.
+**Landing** (`fidor-lps`). O padrão é o Resend: `EMAIL_DELIVERY` ausente, `resend`, ou qualquer valor que não seja `local`, tenta enviar pela rede (`src/lib/mailer-from-env.ts`). Sem `RESEND_API_KEY` o processo registra a falta da chave no log e a resposta ao lead segue. O modo local só liga com `EMAIL_DELIVERY=local`, e a pasta vem de `EMAIL_OUTBOX_DIR` (não há caminho fixo no código).
 
 | Variável | Origem | Segredo | Em produção |
 |---|---|---|---|
@@ -46,8 +46,8 @@ Sem valores. "Público" entra no bundle do navegador. "Servidor" fica só no pro
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | o número conectado no CRM | não (público) | Só dígitos, com DDI. Vazio esconde o botão e o link do e-mail. |
 | `CRM_API_URL` | URL pública do CRM | não (servidor) | `https://crm.fidor.com.br`. O POST vai para `/api/v1/leads/simulations` (`src/lib/deliver-simulation.ts`). |
 | `CRM_API_KEY` | CRM, Configurações → API keys, escopo `leads:write`, na conta da Fidor | sim | Bearer. Sem ela a rota recusa o envio. |
-| `EMAIL_DELIVERY` | este deploy | não | `resend`. |
-| `RESEND_API_KEY` | painel do Resend | sim | Obrigatória quando o modo é `resend`. |
+| `EMAIL_DELIVERY` | este deploy | não | Ausente já é Resend. `local` só no QA, com `EMAIL_OUTBOX_DIR`. |
+| `RESEND_API_KEY` | painel do Resend | sim | Sem ela o log avisa e o lead ainda recebe a confirmação na tela. |
 | `LEAD_EMAIL_FROM` | domínio verificado no Resend | não | `Fidor <contato@fidor.com.br>`, depois da verificação. Sem a variável o código usa `Fidor <onboarding@resend.dev>`. |
 | `TEAM_NOTIFY_EMAILS` | caixas da equipe | não | Separadas por vírgula. |
 | `EMAIL_OUTBOX_DIR` | só o QA local | não | Ausente em produção. |
@@ -106,6 +106,15 @@ server { server_name crm.fidor.com.br; ... location / { proxy_pass http://127.0.
 ```
 
 O bloco do `fidor.hpw.app` para o `127.0.0.1:8080` continua como está.
+
+No `location` da landing, o limite por IP usa o endereço de quem conectou no nginx. O primeiro valor de `X-Forwarded-For` o cliente inventa; com `proxy_add_x_forwarded_for` o nginx só acrescenta o endereço real no fim. A landing lê `X-Real-IP` quando o proxy o sobrescreve, e sem esse cabeçalho usa o último salto de `X-Forwarded-For` (`src/lib/ip-rate-limit.ts`).
+
+```
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+```
+
+`X-Real-IP` tem de ser `$remote_addr` (substituir, não acrescentar).
 
 ### 4. Resend e Meta
 

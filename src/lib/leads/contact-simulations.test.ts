@@ -5,6 +5,7 @@ import {
   findSimulationContactId,
   loadContactSimulations,
   loadConversationSimulations,
+  messageTextsContainingCodes,
 } from './contact-simulations';
 
 type Row = Record<string, unknown>;
@@ -337,5 +338,83 @@ describe('findSimulationContactId', () => {
     expect(
       await findSimulationContactId(db, 'account-a', 'FD-NONE')
     ).toBeNull();
+  });
+});
+
+describe('messageTextsContainingCodes', () => {
+  it('reads only messages that can hold a code, oldest first', async () => {
+    const messages = [
+      { conversation_id: 'conv-1', content_text: 'oi', created_at: '1' },
+      {
+        conversation_id: 'conv-1',
+        content_text: 'código FD-7K2Q',
+        created_at: '3',
+      },
+      {
+        conversation_id: 'conv-1',
+        content_text: 'antes FD-2ABC',
+        created_at: '2',
+      },
+      {
+        conversation_id: 'conv-2',
+        content_text: 'outro FD-9ZZZ',
+        created_at: '0',
+      },
+    ];
+    const db = {
+      from(table: string) {
+        const filters: { kind: 'eq' | 'ilike'; col: string; value: unknown }[] =
+          [];
+        let orderCol: string | null = null;
+        const builder = {
+          select() {
+            return builder;
+          },
+          eq(col: string, value: unknown) {
+            filters.push({ kind: 'eq', col, value });
+            return builder;
+          },
+          ilike(col: string, value: unknown) {
+            filters.push({ kind: 'ilike', col, value });
+            return builder;
+          },
+          order(col: string) {
+            orderCol = col;
+            return builder;
+          },
+          then(
+            resolve: (value: {
+              data: Row[] | null;
+              error: null;
+            }) => unknown
+          ) {
+            if (table !== 'messages') {
+              return Promise.resolve({ data: [], error: null }).then(resolve);
+            }
+            let data = messages.filter((row) =>
+              filters.every((filter) => {
+                if (filter.kind === 'eq') return row[filter.col as 'conversation_id'] === filter.value;
+                const needle = String(filter.value).replaceAll('%', '').toLowerCase();
+                return String(row[filter.col as 'content_text'] ?? '')
+                  .toLowerCase()
+                  .includes(needle);
+              })
+            );
+            if (orderCol === 'created_at') {
+              data = [...data].sort((a, b) =>
+                a.created_at.localeCompare(b.created_at)
+              );
+            }
+            return Promise.resolve({ data, error: null }).then(resolve);
+          },
+        };
+        return builder;
+      },
+    } as unknown as SupabaseClient;
+
+    expect(await messageTextsContainingCodes(db, 'conv-1')).toEqual([
+      'antes FD-2ABC',
+      'código FD-7K2Q',
+    ]);
   });
 });

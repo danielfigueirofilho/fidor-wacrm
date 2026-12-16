@@ -60,14 +60,14 @@ describe('ContactSimulationsPanel', () => {
   it('lists every simulation, newest first, with its code and date', () => {
     const html = render([
       simulation({
-        id: 'old',
-        code: 'FD-OLD1',
-        submittedAt: '2026-01-02T12:00:00.000Z',
-      }),
-      simulation({
         id: 'new',
         code: 'FD-NEW2',
         submittedAt: '2026-06-15T12:00:00.000Z',
+      }),
+      simulation({
+        id: 'old',
+        code: 'FD-OLD1',
+        submittedAt: '2026-01-02T12:00:00.000Z',
       }),
     ]);
 
@@ -118,6 +118,9 @@ describe('ContactSimulationsPanel', () => {
     expect(html).not.toContain('US$');
     expect(html).toContain('Em até 1 mês');
     expect(html).toContain('Não sei');
+    expect(html).toContain('min-w-0');
+    expect(html).toContain('min-w-[36rem]');
+    expect(html).toContain('overflow-x-auto');
     expect(html).toMatch(/Parcelado<\/td><td[^>]*>6<\/td>/);
     expect(html).toMatch(/Mensal<\/td><td[^>]*>—<\/td>/);
   });

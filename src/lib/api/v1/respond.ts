@@ -109,9 +109,12 @@ export function fail(
   code: string,
   message: string,
   status: number,
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  fields?: readonly string[]
 ): NextResponse {
-  return NextResponse.json({ error: { code, message } }, { status, headers });
+  const error =
+    fields === undefined ? { code, message } : { code, message, fields };
+  return NextResponse.json({ error }, { status, headers });
 }
 
 /**

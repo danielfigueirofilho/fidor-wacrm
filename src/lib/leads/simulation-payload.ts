@@ -28,7 +28,13 @@ export const RENEWAL_OPTIONS = [
   'Não sei',
 ] as const;
 
-export const PERIODICITY_OPTIONS = ['Mensal', 'Anual', 'Parcelado'] as const;
+export const INSTALLMENT_PERIODICITY = 'Parcelado';
+
+export const PERIODICITY_OPTIONS = [
+  'Mensal',
+  'Anual',
+  INSTALLMENT_PERIODICITY,
+] as const;
 
 const INSTALLMENT_MIN = 2;
 const INSTALLMENT_MAX = 12;
@@ -136,10 +142,10 @@ function parseExpense(
   const supplier = requiredText(value.supplier);
   if (!supplier) fields.push(`${path}.supplier`);
 
-  const parcelado = value.periodicity === 'Parcelado';
+  const isInstallment = value.periodicity === INSTALLMENT_PERIODICITY;
   const installmentsAbsent = value.installments == null;
   let installments: number | null = null;
-  if (parcelado) {
+  if (isInstallment) {
     if (!isInstallmentCount(value.installments))
       fields.push(`${path}.installments`);
     else installments = value.installments;
@@ -151,7 +157,7 @@ function parseExpense(
   if (!oneOf(value.renewal, RENEWAL_OPTIONS)) return null;
   if (!oneOf(value.periodicity, PERIODICITY_OPTIONS)) return null;
   if (!isCents(value.valueCents)) return null;
-  if (parcelado && installments == null) return null;
+  if (isInstallment && installments == null) return null;
 
   return {
     category: value.type,

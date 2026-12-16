@@ -2,8 +2,6 @@
 // Scope: leads:write. No benefit is calculated: the raw request is
 // saved, the contact is found or created by phone, and a deal is opened.
 
-import { NextResponse } from 'next/server';
-
 import { requireApiKey } from '@/lib/auth/api-context';
 import { fail, ok, toApiErrorResponse } from '@/lib/api/v1/respond';
 import { ContactError } from '@/lib/api/v1/contacts';
@@ -37,15 +35,12 @@ export async function POST(request: Request) {
     return ok(result, 201);
   } catch (err) {
     if (err instanceof SimulationPayloadError) {
-      return NextResponse.json(
-        {
-          error: {
-            code: 'bad_request',
-            message: 'Invalid simulation payload',
-            fields: err.fields,
-          },
-        },
-        { status: 400 }
+      return fail(
+        'bad_request',
+        'Invalid simulation payload',
+        400,
+        undefined,
+        err.fields
       );
     }
     if (err instanceof ContactError) {

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
+import { INSTALLMENT_PERIODICITY } from '@/lib/leads/simulation-payload';
 import {
   formatExpenseValue,
   loadContactSimulations,
@@ -32,17 +33,13 @@ export function ContactSimulationsPanel({
   const locale = useLocale();
   if (simulations.length === 0) return null;
 
-  const ordered = [...simulations].sort(
-    (a, b) => Date.parse(b.submittedAt) - Date.parse(a.submittedAt)
-  );
-
   return (
-    <section className="border-border/50 max-h-80 overflow-y-auto border-b px-4 py-3">
+    <section className="border-border/50 max-h-80 min-w-0 overflow-y-auto border-b px-4 py-3">
       <h3 className="text-muted-foreground text-xs font-medium">
         {t('title')}
       </h3>
       <ul className="mt-2 space-y-2">
-        {ordered.map((simulation) => {
+        {simulations.map((simulation) => {
           const submitted = new Date(simulation.submittedAt);
           const dateLabel = Number.isNaN(submitted.getTime())
             ? simulation.submittedAt
@@ -73,7 +70,7 @@ export function ContactSimulationsPanel({
               ) : null}
               {expenses.length > 0 && (
                 <div className="mt-2 overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                  <table className="w-full min-w-[36rem] text-left text-xs">
                     <thead>
                       <tr className="text-muted-foreground">
                         <th className="pr-2 font-medium">{t('category')}</th>
@@ -185,7 +182,10 @@ function OriginDetails({ origin }: { origin: ContactSimulationOrigin }) {
 }
 
 function installmentCount(expense: ContactSimulationExpense): string {
-  if (expense.periodicity === 'Parcelado' && expense.installments != null) {
+  if (
+    expense.periodicity === INSTALLMENT_PERIODICITY &&
+    expense.installments != null
+  ) {
     return String(expense.installments);
   }
   return '—';

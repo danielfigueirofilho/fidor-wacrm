@@ -1,5 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { INTL_LOCALE_BY_APP } from '@/i18n/date-locale';
+import { simulationCodePattern } from '@/lib/leads/simulation-code';
+
 export interface ContactSimulationExpense {
   position: number;
   category: string;
@@ -20,20 +23,13 @@ export interface ContactSimulationOrigin {
   landingPath: string | null;
 }
 
-const EXPENSE_FORMAT_LOCALES: Record<string, string> = {
-  pt: 'pt-BR',
-  en: 'en-US',
-  es: 'es',
-  ko: 'ko-KR',
-};
-
 /** Landing expenses are reais. The account currency does not apply. */
-export const SIMULATION_CURRENCY = 'BRL';
+const SIMULATION_CURRENCY = 'BRL';
 
 /** Format `value_cents` from the landing. Always reais, with cents. */
 export function formatExpenseValue(valueCents: number, locale: string): string {
   const amount = valueCents / 100;
-  const formatLocale = EXPENSE_FORMAT_LOCALES[locale] ?? locale;
+  const formatLocale = INTL_LOCALE_BY_APP[locale] ?? locale;
   const digits = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
   try {
     return new Intl.NumberFormat(formatLocale, {
@@ -97,8 +93,6 @@ const SIMULATION_COLUMNS =
   'id, code, submitted_at, contact_name, company, email, phone, utm_source, utm_medium, utm_campaign, utm_term, utm_content, referrer, landing_path';
 
 /** `FD-` plus 4 unambiguous characters, as stored on the simulation. */
-const SIMULATION_CODE = /FD-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}/gi;
-
 export async function loadContactSimulations(
   db: SupabaseClient,
   contactId: string
@@ -182,10 +176,28 @@ export async function findSimulationContactId(
   return rows[0]?.contact_id ?? null;
 }
 
+/** Message texts in one conversation that can contain a simulation code. */
+export async function messageTextsContainingCodes(
+  db: SupabaseClient,
+  conversationId: string
+): Promise<string[]> {
+  const { data, error } = await db
+    .from('messages')
+    .select('content_text')
+    .eq('conversation_id', conversationId)
+    .ilike('content_text', '%FD-%')
+    .order('created_at', { ascending: true });
+  if (error || !data) return [];
+  return (data as unknown as { content_text: string | null }[])
+    .map((row) => row.content_text)
+    .filter((text): text is string => Boolean(text));
+}
+
 function codesInMessages(messageTexts: readonly string[]): string[] {
+  const pattern = simulationCodePattern('gi');
   const found = new Set<string>();
   for (const text of messageTexts) {
-    for (const match of text.matchAll(SIMULATION_CODE)) {
+    for (const match of text.matchAll(pattern)) {
       found.add(match[0].toUpperCase());
     }
   }

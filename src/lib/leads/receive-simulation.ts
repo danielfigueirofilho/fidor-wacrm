@@ -12,8 +12,6 @@ import {
   type ParsedSimulation,
 } from '@/lib/leads/simulation-payload';
 
-export { SimulationPayloadError } from '@/lib/leads/simulation-payload';
-
 const LEAD_TAG = 'lead-site';
 const FUNNEL_NAME = 'Leads do site';
 const MAX_CODE_ATTEMPTS = 8;
@@ -118,8 +116,26 @@ async function ensureLeadFunnel(
     .order('position', { ascending: true })
     .limit(1)
     .maybeSingle();
-  if (stageError || !stage) throw new Error('Lead funnel has no stages');
-  return { pipelineId, stageId: stage.id as string };
+  if (stageError) throw new Error('Lead funnel has no stages');
+  if (stage) return { pipelineId, stageId: stage.id as string };
+
+  const first = LEAD_FUNNEL_STAGES[0];
+  const { data: created, error: insertError } = await db
+    .from('pipeline_stages')
+    .insert({
+      pipeline_id: pipelineId,
+      name: first.name,
+      color: first.color,
+      position: 0,
+    })
+    .select('id')
+    .single();
+  const createdId =
+    created && typeof created === 'object'
+      ? (created as { id?: string }).id
+      : undefined;
+  if (insertError || !createdId) throw new Error('Lead funnel has no stages');
+  return { pipelineId, stageId: createdId };
 }
 
 async function openDeal(
@@ -163,55 +179,45 @@ async function insertSimulation(
 
   for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
     const code = simulationCode();
-    const { data, error } = await db
-      .from('lead_simulations')
-      .insert({
-        account_id: input.accountId,
-        contact_id: input.contactId,
-        deal_id: input.dealId,
-        code,
-        contact_name: input.parsed.name,
-        company: input.parsed.company,
-        email: input.parsed.email,
-        phone: input.parsed.phone,
-        utm_source: input.parsed.utmSource,
-        utm_medium: input.parsed.utmMedium,
-        utm_campaign: input.parsed.utmCampaign,
-        utm_term: input.parsed.utmTerm,
-        utm_content: input.parsed.utmContent,
-        referrer: input.parsed.referrer,
-        landing_path: input.parsed.landingPath,
-        submitted_at: submittedAt,
-      })
-      .select('id')
-      .single();
+    const { data, error } = await db.rpc('insert_lead_simulation', {
+      p_account_id: input.accountId,
+      p_contact_id: input.contactId,
+      p_deal_id: input.dealId,
+      p_code: code,
+      p_contact_name: input.parsed.name,
+      p_company: input.parsed.company,
+      p_email: input.parsed.email,
+      p_phone: input.parsed.phone,
+      p_utm_source: input.parsed.utmSource,
+      p_utm_medium: input.parsed.utmMedium,
+      p_utm_campaign: input.parsed.utmCampaign,
+      p_utm_term: input.parsed.utmTerm,
+      p_utm_content: input.parsed.utmContent,
+      p_referrer: input.parsed.referrer,
+      p_landing_path: input.parsed.landingPath,
+      p_submitted_at: submittedAt,
+      p_expenses: input.parsed.expenses.map((expense, position) => ({
+        position,
+        category: expense.category,
+        supplier: expense.supplier,
+        renewal: expense.renewal,
+        periodicity: expense.periodicity,
+        value_cents: expense.valueCents,
+        installments: expense.installments,
+      })),
+    });
 
     if (isUniqueViolation(error)) continue;
-    if (error || !data) {
+    if (error || !data || typeof data !== 'object') {
       console.error('[leads] simulation insert failed', error);
       throw new Error('Failed to store simulation');
     }
 
-    const simulationId = data.id as string;
-    const { error: expenseError } = await db
-      .from('lead_simulation_expenses')
-      .insert(
-        input.parsed.expenses.map((expense, position) => ({
-          simulation_id: simulationId,
-          position,
-          category: expense.category,
-          supplier: expense.supplier,
-          renewal: expense.renewal,
-          periodicity: expense.periodicity,
-          value_cents: expense.valueCents,
-          installments: expense.installments,
-        }))
-      );
-    if (expenseError) {
-      console.error('[leads] expense insert failed', expenseError);
-      throw new Error('Failed to store simulation expenses');
+    const stored = data as { id?: string; code?: string };
+    if (!stored.id || !stored.code) {
+      throw new Error('Failed to store simulation');
     }
-    return { id: simulationId, code };
+    return { id: stored.id, code: stored.code };
   }
 
   throw new Error('Failed to allocate simulation code');

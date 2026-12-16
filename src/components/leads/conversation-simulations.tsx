@@ -6,6 +6,7 @@ import { ContactSimulationsPanel } from '@/components/leads/contact-simulations-
 import { createClient } from '@/lib/supabase/client';
 import {
   loadConversationSimulations,
+  messageTextsContainingCodes,
   type ContactSimulation,
 } from '@/lib/leads/contact-simulations';
 
@@ -29,15 +30,7 @@ export function ConversationSimulations({
     let cancelled = false;
     const db = createClient();
     const messageTexts = conversationId
-      ? db
-          .from('messages')
-          .select('content_text')
-          .eq('conversation_id', conversationId)
-          .then(({ data }) =>
-            ((data ?? []) as { content_text: string | null }[])
-              .map((row) => row.content_text)
-              .filter((text): text is string => Boolean(text))
-          )
+      ? messageTextsContainingCodes(db, conversationId)
       : Promise.resolve([] as string[]);
 
     messageTexts
