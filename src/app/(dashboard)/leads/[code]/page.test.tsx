@@ -209,4 +209,42 @@ describe('/leads/[code]', () => {
     expect(foreign).not.toContain('/contacts?contact=');
     expect(missing).not.toContain('/contacts?contact=');
   });
+
+  it('decodes a percent-encoded code before the lookup and the not-found text', async () => {
+    harness.tables.lead_simulations.push(
+      simulationRow({
+        id: 'sim-space',
+        code: 'FD-9RFW',
+        contact_id: 'contact-3',
+      })
+    );
+
+    const found = await renderPage('%20fd-9rfw%20');
+    expect(found).toContain('FD-9RFW');
+    expect(found).not.toContain('%20');
+
+    const missing = await renderPage('%20fd-none%20');
+    expect(missing).toContain('No simulation found for fd-none.');
+    expect(missing).not.toContain('%20');
+
+    const broken = await renderPage('%');
+    expect(broken).toContain('No simulation found for %.');
+  });
+
+  it('hides the link to the page the viewer is already on', async () => {
+    const html = await renderPage('FD-7K2Q');
+
+    expect(html).not.toContain('Open simulation page');
+    expect(html).not.toContain('href="/leads/FD-7K2Q"');
+  });
+
+  it('does not nest a main element inside the dashboard main', async () => {
+    const html = await renderPage('FD-7K2Q');
+    const missing = await renderPage('FD-NONE');
+
+    expect(html).not.toContain('<main');
+    expect(missing).not.toContain('<main');
+    expect(html).toContain('<section');
+    expect(missing).toContain('<section');
+  });
 });

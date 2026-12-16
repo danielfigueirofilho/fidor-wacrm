@@ -85,6 +85,30 @@ describe('SimulationList', () => {
     expect(loading).not.toContain('No simulations yet');
   });
 
+  it('shows 15 Dec in São Paulo when that instant is already 16 Dec in UTC', () => {
+    const html = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="en"
+        messages={messages}
+        timeZone="America/Sao_Paulo"
+      >
+        <SimulationList
+          rows={[{ ...row, submittedAt: '2026-12-16T02:50:00.000Z' }]}
+          totalCount={1}
+          controls={INITIAL_SIMULATION_LIST}
+          loading={false}
+          loadFailed={false}
+          onControls={() => {}}
+          onOpen={() => {}}
+        />
+      </NextIntlClientProvider>
+    );
+
+    expect(html).toContain('Dec 15, 2026');
+    expect(html).toContain('11:50 PM');
+    expect(html).not.toContain('Dec 16, 2026');
+  });
+
   it('keeps the active sort visible on another page', () => {
     const html = render({
       totalCount: 60,

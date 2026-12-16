@@ -7,6 +7,18 @@ export function simulationCodePattern(flags = ''): RegExp {
   return new RegExp(`FD-[${ALPHABET}]{4}`, flags);
 }
 
+/**
+ * A `/leads/{code}` param can still contain percent-encoding.
+ * A malformed escape is kept as typed, so the not-found screen can show it.
+ */
+export function simulationCodeFromRouteParam(param: string): string {
+  try {
+    return decodeURIComponent(param).trim();
+  } catch {
+    return param.trim();
+  }
+}
+
 export function simulationCode(random: () => number = Math.random): string {
   let suffix = '';
   for (let i = 0; i < 4; i++) {

@@ -23,14 +23,18 @@ export function SimulationPage({
   );
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
+    <section className="mx-auto flex w-full max-w-5xl flex-col gap-4 p-6">
       <a
         href="/simulations"
         className="text-primary w-fit text-sm underline-offset-4 hover:underline"
       >
         {t('backToSimulations')}
       </a>
-      <SimulationExpanded simulation={simulation} includeTime />
+      <SimulationExpanded
+        simulation={simulation}
+        includeTime
+        showPageLink={false}
+      />
       <p className="text-foreground text-sm font-medium">
         {t('total')} {formatExpenseValue(totalCents, locale)}
       </p>
@@ -40,6 +44,6 @@ export function SimulationPage({
       >
         {t('viewContact')}
       </a>
-    </main>
+    </section>
   );
 }

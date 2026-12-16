@@ -58,9 +58,11 @@ export const simulationDialogClassName =
 export function SimulationExpanded({
   simulation,
   includeTime = false,
+  showPageLink = true,
 }: {
   simulation: ContactSimulation;
   includeTime?: boolean;
+  showPageLink?: boolean;
 }) {
   const format = useFormatter();
   const locale = useLocale();
@@ -80,6 +82,7 @@ export function SimulationExpanded({
       expenses={expenses}
       locale={locale}
       expanded
+      showPageLink={showPageLink}
     />
   );
 }
@@ -133,12 +136,14 @@ export function SimulationDetails({
   expenses,
   locale,
   expanded,
+  showPageLink = true,
 }: {
   simulation: ContactSimulation;
   dateLabel: string;
   expenses: readonly ContactSimulationExpense[];
   locale: string;
   expanded: boolean;
+  showPageLink?: boolean;
 }) {
   const t = useTranslations('LeadSimulations');
   return (
@@ -155,7 +160,7 @@ export function SimulationDetails({
             <p className="text-foreground font-mono text-sm font-medium">
               {simulation.code}
             </p>
-            {expanded ? (
+            {expanded && showPageLink ? (
               <a
                 className="text-primary text-xs underline-offset-4 hover:underline"
                 href={`/leads/${encodeURIComponent(simulation.code)}`}

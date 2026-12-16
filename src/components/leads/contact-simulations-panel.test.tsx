@@ -370,6 +370,34 @@ describe('ContactSimulationsPanel', () => {
     expect(renderExpanded('ko', ko)).toContain('시뮬레이션 페이지 열기');
     expect(renderExpanded('pt', pt)).toContain('href="/leads/FD-7K2Q"');
   });
+
+  it('shows 15 Dec in São Paulo when that instant is already 16 Dec in UTC', () => {
+    const row = simulation({ submittedAt: '2026-12-16T02:50:00.000Z' });
+    const withTime = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="en"
+        messages={messages}
+        timeZone="America/Sao_Paulo"
+      >
+        <SimulationExpanded simulation={row} includeTime />
+      </NextIntlClientProvider>
+    );
+    const dateOnly = renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="en"
+        messages={messages}
+        timeZone="America/Sao_Paulo"
+      >
+        <SimulationExpanded simulation={row} />
+      </NextIntlClientProvider>
+    );
+
+    expect(withTime).toContain('Dec 15, 2026');
+    expect(withTime).toContain('11:50 PM');
+    expect(withTime).not.toContain('Dec 16, 2026');
+    expect(dateOnly).toContain('Dec 15, 2026');
+    expect(dateOnly).not.toContain('Dec 16, 2026');
+  });
 });
 
 function renderExpanded(
